@@ -2,18 +2,18 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Балетний таймер: Стопа, Релеве, Виворотність та Станок</title>
-  <!-- Шрифт Inter (з безпечним системним fallback для роботи офлайн) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
+
+  <!-- PWA та нативний повноекранний режим для iOS та Android -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Балет Таймер">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta id="themeColorMeta" name="theme-color" content="#1e3a8a">
+
+  <!-- Мінімалістичний SVG-фавікон (пуанта + кільце таймера на сапфірово-індиговому градієнті) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231e3a8a'/%3E%3Cstop offset='100%25' stop-color='%23312e81'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='194' fill='none' stroke='%23ffffff' stroke-opacity='0.22' stroke-width='16'/%3E%3Cpath d='M256 62 A194 194 0 1 1 82 342' fill='none' stroke='%2393c5fd' stroke-width='16' stroke-linecap='round'/%3E%3Ccircle cx='256' cy='62' r='10' fill='%23ffffff'/%3E%3Cpath d='M188 128 C196 178 214 218 242 256 C272 296 296 340 282 390 C276 410 256 414 244 404 C228 390 232 356 218 320 C198 268 164 234 156 172' fill='none' stroke='%23ffffff' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M218 320 C244 316 270 330 284 352 C292 365 288 386 282 390 C274 410 254 414 244 404 C232 392 232 362 218 320 Z' fill='%23ffffff'/%3E%3Cpath d='M174 208 L228 240 M182 246 L236 214' stroke='%23bfdbfe' stroke-width='11' stroke-linecap='round'/%3E%3C/svg%3E">
             sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
           }
         }
@@ -22,6 +22,20 @@
   </script>
   <style>
     /* Плавна анімація кільцевого прогресбару, дихального кола та модального вікна */
+    body {
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .safe-header {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+    }
+    .safe-modal-pad {
+      padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    }
     .progress-ring-circle {
       transition: stroke-dashoffset 0.08s linear, stroke 0.3s ease;
       transform: rotate(-90deg);
@@ -42,7 +56,7 @@
 <body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
 
   <!-- Верхня панель навігації -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+  <header class="safe-header sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
     <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="brandLogoBox" class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0 transition-colors duration-300">
@@ -64,6 +78,13 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
           <span class="hidden sm:inline">Екран активний</span>
         </div>
+
+        <!-- Кнопка встановлення PWA (автоматично ховається в standalone-режимі) -->
+        <button id="btnInstallGuide" type="button" aria-label="Додати на головний екран"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:scale-95 transition border border-indigo-200/70">
+          <span aria-hidden="true">📲</span>
+          <span>На екран</span>
+        </button>
 
         <!-- Кнопка правил IADMS -->
         <button id="btnSafetyToggle" type="button" aria-label="Правила безпеки"
@@ -409,7 +430,7 @@
   </main>
 
   <!-- МОДАЛЬНЕ ВІКНО YOUTUBE ВІДЕО-ПРИКЛАДУ -->
-  <div id="videoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+  <div id="videoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 safe-modal-pad bg-slate-900/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
     <div id="videoModalDialog" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
       <!-- Шапка модального вікна -->
       <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
@@ -494,7 +515,63 @@
     </div>
   </div>
 
-  <footer class="py-5 text-center text-xs text-slate-400 px-4">
+  <!-- МОДАЛЬНЕ ВІКНО ІНСТРУКЦІЇ «📲 НА ЕКРАН» (PWA) -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 safe-modal-pad bg-slate-900/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="installIconPreview" src="" alt="Іконка Балет Таймер" class="w-12 h-12 rounded-2xl shadow-md border border-slate-200 shrink-0 bg-blue-900">
+          <div class="min-w-0">
+            <h3 id="installModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">Додати на екран</h3>
+            <p class="text-xs text-slate-500">Відкриватиметься на весь екран як додаток</p>
+          </div>
+        </div>
+        <button id="btnCloseInstallModal" type="button" aria-label="Закрити"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto p-5 space-y-4 text-xs sm:text-sm text-slate-700">
+        <!-- Пряма кнопка встановлення (з'являється автоматично, якщо браузер підтримує beforeinstallprompt) -->
+        <div id="nativeInstallBox" class="hidden bg-blue-50 border border-blue-200/80 rounded-2xl p-3.5 text-center space-y-2.5">
+          <p class="text-xs text-blue-900 font-medium">Ваш браузер підтримує миттєве встановлення одним дотиком:</p>
+          <button id="btnNativeInstall" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+            📲 Встановити зараз
+          </button>
+        </div>
+
+        <!-- Інструкція для iPhone (Safari) -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2">
+          <h4 class="font-extrabold text-slate-900 flex items-center gap-2">
+            <span>🍎</span> iPhone / iPad (Safari)
+          </h4>
+          <ol class="space-y-1.5 list-decimal list-inside text-slate-600 leading-relaxed">
+            <li>Натисніть кнопку <strong>«Поділитися»</strong> (квадрат зі стрілкою вгору внизу екрана).</li>
+            <li>Прогорніть меню вниз і оберіть <strong>«На початковий екран»</strong>.</li>
+            <li>Натисніть <strong>«Додати»</strong> у правому верхньому куті.</li>
+          </ol>
+        </div>
+
+        <!-- Інструкція для Android (Chrome) -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2">
+          <h4 class="font-extrabold text-slate-900 flex items-center gap-2">
+            <span>🤖</span> Android (Chrome)
+          </h4>
+          <ol class="space-y-1.5 list-decimal list-inside text-slate-600 leading-relaxed">
+            <li>Натисніть меню <strong>⋮</strong> (три крапки у правому верхньому куті браузера).</li>
+            <li>Оберіть <strong>«Додати на головний екран»</strong> або <strong>«Встановити додаток»</strong>.</li>
+            <li>Підтвердіть натисканням <strong>«Встановити»</strong> / <strong>«Додати»</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="safe-bottom py-5 text-center text-xs text-slate-400 px-4">
     Базується на принципах IADMS · Зручно для телефона та планшета біля станка
   </footer>
 
@@ -507,6 +584,7 @@
         id: 'plan',
         label: '7-денний план',
         sub: '15 хв',
+        themeColor: '#1e3a8a',
         logoBg: 'bg-blue-600',
         activeTab: 'bg-blue-600 text-white shadow-sm',
         primaryBtn: 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20',
@@ -521,6 +599,7 @@
         id: 'morning',
         label: 'Ранок',
         sub: '10 хв',
+        themeColor: '#0284c7',
         logoBg: 'bg-sky-600',
         activeTab: 'bg-sky-600 text-white shadow-sm',
         primaryBtn: 'bg-sky-600 hover:bg-sky-700 shadow-sky-600/20',
@@ -535,6 +614,7 @@
         id: 'barre',
         label: 'Станок',
         sub: '25 хв',
+        themeColor: '#334155',
         logoBg: 'bg-slate-800',
         activeTab: 'bg-slate-800 text-white shadow-sm',
         primaryBtn: 'bg-slate-800 hover:bg-slate-900 shadow-slate-800/20',
@@ -549,6 +629,7 @@
         id: 'evening',
         label: 'Вечір',
         sub: '10 хв',
+        themeColor: '#4338ca',
         logoBg: 'bg-indigo-600',
         activeTab: 'bg-indigo-600 text-white shadow-sm',
         primaryBtn: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20',
@@ -1465,9 +1546,16 @@
     };
 
     const els = {
+      themeColorMeta: document.getElementById('themeColorMeta'),
       brandLogoBox: document.getElementById('brandLogoBox'),
       mainTabsContainer: document.getElementById('mainTabsContainer'),
       wakeLockBadge: document.getElementById('wakeLockBadge'),
+      btnInstallGuide: document.getElementById('btnInstallGuide'),
+      installModal: document.getElementById('installModal'),
+      installIconPreview: document.getElementById('installIconPreview'),
+      btnCloseInstallModal: document.getElementById('btnCloseInstallModal'),
+      nativeInstallBox: document.getElementById('nativeInstallBox'),
+      btnNativeInstall: document.getElementById('btnNativeInstall'),
       daySelectorSection: document.getElementById('daySelectorSection'),
       daySelector: document.getElementById('daySelector'),
       overviewSection: document.getElementById('overviewSection'),
@@ -1680,6 +1768,9 @@
 
     function applyThemeColors() {
       const theme = TAB_THEMES[state.activeTab];
+      if (els.themeColorMeta && theme.themeColor) {
+        els.themeColorMeta.setAttribute('content', theme.themeColor);
+      }
       els.brandLogoBox.className = `w-9 h-9 rounded-xl ${theme.logoBg} text-white flex items-center justify-center shadow-sm shrink-0 transition-colors duration-300`;
       els.btnStartWorkout.className = `w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl ${theme.primaryBtn} active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md transition`;
       els.btnPlayPause.className = `col-span-2 flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl ${theme.primaryBtn} text-white font-bold text-base shadow-md active:scale-[0.98] transition`;
@@ -2352,57 +2443,190 @@
       if (e.target === els.videoModal) closeVideoModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !els.videoModal.classList.contains('hidden')) {
-        closeVideoModal();
+      if (e.key === 'Escape') {
+        if (!els.videoModal.classList.contains('hidden')) closeVideoModal();
+        if (!els.installModal.classList.contains('hidden')) closeInstallModal();
       }
     });
 
-    els.btnToggleCustomVideo.addEventListener('click', () => {
-      const isHidden = els.customVideoForm.classList.toggle('hidden');
-      els.customVideoChevron.classList.toggle('rotate-90', !isHidden);
-    });
+    /* =========================================================================
+       10. PWA: ГЕНЕРАЦІЯ КАСТОМНОЇ ІКОНКИ (CANVAS), MANIFEST ТА ВСТАНОВЛЕННЯ
+       ========================================================================= */
+    let deferredInstallPrompt = null;
 
-    els.btnSaveCustomVideo.addEventListener('click', () => {
-      const ex = state.modalExercise;
-      if (!ex || !ex.id) return;
-      const parsedId = parseYouTubeId(els.inputCustomVideoUrl.value);
-      if (!parsedId) {
-        els.customVideoStatus.textContent = 'Не вдалося розпізнати YouTube-посилання. Перевірте формат (watch?v=, youtu.be/ або shorts/).';
-        els.customVideoStatus.className = 'text-xs font-semibold text-amber-700';
-        els.customVideoStatus.classList.remove('hidden');
-        return;
+    function renderBalletIconPng(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const s = size / 512;
+
+      ctx.save();
+      ctx.scale(s, s);
+
+      // Фон: сапфірово-індиговий градієнт (#1e3a8a -> #312e81)
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#1e3a8a');
+      grad.addColorStop(1, '#312e81');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // М'яке внутрішнє підсвічування
+      const radial = ctx.createRadialGradient(256, 230, 20, 256, 256, 250);
+      radial.addColorStop(0, 'rgba(147, 197, 253, 0.16)');
+      radial.addColorStop(1, 'rgba(30, 58, 138, 0)');
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Кільце таймера (фонове коло)
+      ctx.beginPath();
+      ctx.arc(256, 256, 194, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 16;
+      ctx.stroke();
+
+      // Активна дуга таймера
+      ctx.beginPath();
+      ctx.arc(256, 256, 194, -Math.PI / 2, Math.PI * 0.85, false);
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 16;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Позначка 12-ї години
+      ctx.beginPath();
+      ctx.arc(256, 62, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Мінімалістичний контур стопи у релеве / пуанті
+      ctx.beginPath();
+      ctx.moveTo(188, 128);
+      ctx.bezierCurveTo(196, 178, 214, 218, 242, 256);
+      ctx.bezierCurveTo(272, 296, 296, 340, 282, 390);
+      ctx.bezierCurveTo(276, 410, 256, 414, 244, 404);
+      ctx.bezierCurveTo(228, 390, 232, 356, 218, 320);
+      ctx.bezierCurveTo(198, 268, 164, 234, 156, 172);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Силует пуанти (носок та арка)
+      ctx.beginPath();
+      ctx.moveTo(218, 320);
+      ctx.bezierCurveTo(244, 316, 270, 330, 284, 352);
+      ctx.bezierCurveTo(292, 365, 288, 386, 282, 390);
+      ctx.bezierCurveTo(274, 410, 254, 414, 244, 404);
+      ctx.bezierCurveTo(232, 392, 232, 362, 218, 320);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Перехрещені стрічки пуанти
+      ctx.beginPath();
+      ctx.moveTo(174, 208);
+      ctx.lineTo(228, 240);
+      ctx.moveTo(182, 246);
+      ctx.lineTo(236, 214);
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.restore();
+      return canvas.toDataURL('image/png');
+    }
+
+    function openInstallModal() {
+      els.installModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeInstallModal() {
+      els.installModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function initPWA() {
+      try {
+        const icon180 = renderBalletIconPng(180);
+        const icon192 = renderBalletIconPng(192);
+        const icon512 = renderBalletIconPng(512);
+
+        // Прев'ю іконки у модальному вікні
+        if (els.installIconPreview) {
+          els.installIconPreview.src = icon180;
+        }
+
+        // Інжектуємо apple-touch-icon для чіткої іконки на iOS
+        const appleTouchLink = document.createElement('link');
+        appleTouchLink.rel = 'apple-touch-icon';
+        appleTouchLink.sizes = '180x180';
+        appleTouchLink.href = icon180;
+        document.head.appendChild(appleTouchLink);
+
+        // Створюємо та інжектуємо Web App Manifest (data URI для single-file GitHub Pages)
+        const manifestObj = {
+          name: 'Балетний таймер: Стопа, Релеве та Станок',
+          short_name: 'Балет Таймер',
+          start_url: '.',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#f8fafc',
+          theme_color: '#1e3a8a',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        document.head.appendChild(manifestLink);
+      } catch (e) {}
+
+      // Автоматично ховаємо кнопку «📲 На екран», якщо вже відкрито як PWA
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone && els.btnInstallGuide) {
+        els.btnInstallGuide.classList.add('hidden');
       }
-      const map = loadCustomVideos();
-      map[ex.id] = parsedId;
-      saveCustomVideoMap(map);
 
-      els.customVideoStatus.textContent = '✓ Власне відео збережено для цієї вправи!';
-      els.customVideoStatus.className = 'text-xs font-semibold text-emerald-700';
-      els.customVideoStatus.classList.remove('hidden');
-      els.inputCustomVideoUrl.value = '';
+      // Перехоплюємо нативний запит встановлення (Android Chrome / Edge)
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (els.nativeInstallBox) {
+          els.nativeInstallBox.classList.remove('hidden');
+        }
+      });
 
-      updateVideoModalContent();
-      renderOverviewContent();
-      updateTimerUI();
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (els.btnInstallGuide) els.btnInstallGuide.classList.add('hidden');
+        if (els.nativeInstallBox) els.nativeInstallBox.classList.add('hidden');
+        closeInstallModal();
+      });
+    }
+
+    els.btnInstallGuide.addEventListener('click', openInstallModal);
+    els.btnCloseInstallModal.addEventListener('click', closeInstallModal);
+    els.installModal.addEventListener('click', (e) => {
+      if (e.target === els.installModal) closeInstallModal();
     });
-
-    els.btnResetCustomVideo.addEventListener('click', () => {
-      const ex = state.modalExercise;
-      if (!ex || !ex.id) return;
-      const map = loadCustomVideos();
-      delete map[ex.id];
-      saveCustomVideoMap(map);
-
-      els.customVideoStatus.textContent = '↺ Відновлено стандартне відео фізіотерапевта.';
-      els.customVideoStatus.className = 'text-xs font-semibold text-blue-700';
-      els.customVideoStatus.classList.remove('hidden');
-
-      updateVideoModalContent();
-      renderOverviewContent();
-      updateTimerUI();
+    els.btnNativeInstall.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        els.nativeInstallBox.classList.add('hidden');
+      } catch (e) {}
     });
 
     /* Стартова ініціалізація */
+    initPWA();
     renderAllOverview();
   </script>
 </body>
