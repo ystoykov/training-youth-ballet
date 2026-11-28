@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Балетний таймер: Стопа, Релеве, Виворотність та Станок</title>
+  <!-- Шрифт Inter (з безпечним системним fallback для роботи офлайн) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Плавна анімація кільцевого прогресбару, дихального кола та модального вікна */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.08s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .breath-halo {
+      transition: transform 0.25s ease-out, opacity 0.3s ease, background-color 0.3s ease;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Верхня панель навігації -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="brandLogoBox" class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0 transition-colors duration-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">Балетний таймер</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">Стопа · Релеве · Виворотність · Станок</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Індикатор Wake Lock -->
+        <div id="wakeLockBadge" title="Екран не згасне під час тренування"
+          class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="hidden sm:inline">Екран активний</span>
+        </div>
+
+        <!-- Кнопка правил IADMS -->
+        <button id="btnSafetyToggle" type="button" aria-label="Правила безпеки"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200/80 active:scale-95 transition">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span class="hidden sm:inline">Правила</span>
+        </button>
+
+        <!-- Перемикач звуку -->
+        <button id="btnSoundToggle" type="button" aria-label="Перемкнути звук"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 active:scale-95 transition border border-blue-200/60">
+          <span id="soundIconOn">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"></path>
+            </svg>
+          </span>
+          <span id="soundIconOff" class="hidden">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+            </svg>
+          </span>
+          <span id="soundLabel">Звук</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ГОЛОВНА НАВІГАЦІЯ: 4 вкладки -->
+    <nav aria-label="Режими тренувань" class="max-w-3xl mx-auto px-3 sm:px-4 pb-2.5">
+      <div id="mainTabsContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70">
+        <!-- Вкладки генеруються через JS -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- Згортуваний банер правил безпеки IADMS -->
+  <div id="safetyPanel" class="hidden bg-blue-50/95 border-b border-blue-200/70">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 text-xs sm:text-sm text-slate-700 space-y-2">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-blue-900 flex items-center gap-1.5">
+          <span>🛡️</span> Базові правила безпеки (IADMS)
+        </h2>
+        <button id="btnSafetyClose" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <ul class="space-y-1.5 list-disc list-inside text-slate-700 leading-relaxed">
+        <li><strong>Жодної статики литок перед уроком:</strong> 7-денний план (15 хв) безпечний перед класом, а статичну розтяжку робіть у вкладці <em>«Вечір (10 хв)»</em> після занять.</li>
+        <li><strong>Домашня підлога:</strong> ніяких стрибків (<em>allegro</em>) на ламінаті чи плитці без балетного лінолеуму — лише повільний станок та баланс.</li>
+        <li><strong>Чесна виворотність і довгі пальці:</strong> не «докручуйте» стопи об підлогу та не підгинайте пальці (<em>toe gripping</em>); вага в релеве між основою 1-го та 2-го пальців.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Основний контент -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 space-y-4">
+
+    <!-- Під-навігація днів тижня (тільки для вкладки «7-денний план») -->
+    <section id="daySelectorSection" aria-label="Вибір дня тижня">
+      <div id="daySelector" class="grid grid-cols-7 gap-1 sm:gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/70">
+        <!-- Кнопки Пн–Нд генеруються через JS -->
+      </div>
+    </section>
+
+    <!-- РЕЖИМ 1: ОГЛЯД ТРЕНУВАННЯ -->
+    <section id="overviewSection" class="space-y-4">
+      <!-- Банер безпеки для Домашнього станка -->
+      <div id="barreSafetyBanner" class="hidden rounded-2xl bg-amber-50 border border-amber-200/90 p-4 text-xs sm:text-sm text-amber-950 leading-relaxed shadow-xs">
+        <div class="flex items-start gap-2.5">
+          <span class="text-base sm:text-lg leading-none mt-0.5">⚠️</span>
+          <div>
+            <strong class="font-bold block mb-0.5">Правило домашньої підлоги:</strong>
+            жодних стрибків (<em>allegro</em>) на ламінаті чи паркеті без балетного лінолеуму! Виконуй вправи <strong>обличчям до станка двома руками</strong> для рівного таза та спокійних плечей.
+          </div>
+        </div>
+      </div>
+
+      <!-- Картка-заголовок обраного комплексу/дня -->
+      <div id="overviewHeaderCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/70 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="overviewBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">Сьогодні</span>
+              <span id="overviewDurationBadge" class="text-xs font-medium text-slate-500">~15 хв</span>
+            </div>
+            <h2 id="overviewTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Понеділок</h2>
+            <p id="overviewSubtitle" class="text-sm sm:text-base text-slate-600 leading-snug"></p>
+          </div>
+
+          <button id="btnStartWorkout" type="button"
+            class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md transition">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+            <span>Почати тренування</span>
+          </button>
+        </div>
+
+        <!-- Список потрібного інвентарю -->
+        <div id="equipmentContainer" class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider mr-1">Інвентар:</span>
+          <div id="equipmentList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Список вправ -->
+      <div id="exerciseListContainer" class="space-y-3">
+        <!-- Картки вправ генеруються через JS -->
+      </div>
+
+      <!-- Картка Неділі (День відпочинку + Метроном тесту 25 підйомів + Журнал результатів) -->
+      <div id="restDayCard" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/70 text-center space-y-3.5">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-3xl">
+            🌿
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Повний відпочинок та відновлення</h3>
+          <p class="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+            Сухожиллям (ахілловому та згиначам стопи) і нервовій системі потрібен щонайменше <strong>1 повний день відпочинку</strong> на тиждень для суперкомпенсації. За бажанням ввечері можна зробити лише заспокійливу вправу <em>«Ноги на стіну»</em> у вкладці «Вечір».
+          </p>
+        </div>
+
+        <!-- Інтерактивний блок тесту IADMS -->
+        <div class="bg-gradient-to-br from-blue-50 via-white to-indigo-50/70 rounded-3xl p-5 sm:p-6 border border-blue-200/80 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-600 text-white">
+                Опціонально · раз на 3–4 тижні
+              </span>
+              <h4 class="text-lg font-extrabold text-slate-900">Тест прогресу: 25 підйомів (Heel Rise Test)</h4>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Метроном у темпі <strong>1 сек вгору / 1 сек вниз</strong> до 25 повторень на кожну ногу. Клінічний орієнтир IADMS для високої стабільності — 20–25 чистих підйомів без тремтіння та підкручування пальців.
+              </p>
+              <div class="pt-1">
+                <button id="btnHeelTestVideo" type="button"
+                  class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200/80 text-xs font-bold shadow-xs active:scale-[0.98] transition">
+                  <span class="text-blue-600">▶</span>
+                  <span>Відео-приклад тесту</span>
+                  <span class="text-slate-400 font-medium hidden sm:inline">· physiodancer (Pointe Readiness Tests)</span>
+                </button>
+              </div>
+            </div>
+            <button id="btnStartHeelTest" type="button"
+              class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+              <span>Запустити метроном</span>
+            </button>
+          </div>
+
+          <!-- Фіксація результату для правої та лівої ноги -->
+          <div class="pt-4 border-t border-blue-200/60 space-y-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 block">Записати результат тесту (кількість чистих підйомів):</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <label class="flex flex-col gap-1 bg-white rounded-2xl p-3 border border-slate-200">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase">Права нога (0–25)</span>
+                <input id="inputRightLeg" type="number" min="0" max="40" placeholder="Напр. 18"
+                  class="text-base font-bold text-slate-900 outline-none bg-transparent">
+              </label>
+              <label class="flex flex-col gap-1 bg-white rounded-2xl p-3 border border-slate-200">
+                <span class="text-[11px] font-semibold text-slate-500 uppercase">Ліва нога (0–25)</span>
+                <input id="inputLeftLeg" type="number" min="0" max="40" placeholder="Напр. 17"
+                  class="text-base font-bold text-slate-900 outline-none bg-transparent">
+              </label>
+              <button id="btnSaveHeelResult" type="button"
+                class="rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm px-4 py-3 transition shadow-xs">
+                Зберегти результат
+              </button>
+            </div>
+            <p id="heelSaveStatus" class="hidden text-xs font-semibold text-emerald-700"></p>
+            <div id="heelHistoryContainer" class="hidden pt-1 space-y-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Останні заміри:</span>
+              <div id="heelHistoryList" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РЕЖИМ 2: АКТИВНИЙ ТАЙМЕР ТРЕНУВАННЯ -->
+    <section id="timerSection" class="hidden space-y-4">
+      <!-- Верхня панель прогресу -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/70 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <button id="btnBackToOverview" type="button"
+            class="inline-flex items-center gap-1 font-semibold text-slate-500 hover:text-slate-900 transition py-1 pr-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>До списку вправ</span>
+          </button>
+          <span id="overallExerciseCounter" class="font-bold text-slate-700">Вправа 1 з 5</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="overallProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Головна картка таймера -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/70 flex flex-col items-center text-center space-y-4 sm:space-y-5">
+        <!-- Сторона та лічильник підходів/повторень -->
+        <div class="space-y-1.5 w-full">
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <span id="sideBadge" class="hidden px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-blue-50 text-blue-700 border border-blue-200/70">
+              Права нога
+            </span>
+            <span id="setRepBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700">
+              Підхід 1 / 3 · Повт. 1 / 10
+            </span>
+          </div>
+          <h2 id="activeExerciseTitle" class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight px-2">
+            Назва вправи
+          </h2>
+          <!-- Кнопка відео-прикладу на активному екрані таймера -->
+          <div class="pt-1 flex justify-center">
+            <button id="btnActiveVideo" type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 text-xs font-bold active:scale-[0.98] transition max-w-full">
+              <span class="shrink-0">▶ Відео-приклад</span>
+              <span id="activeVideoAuthor" class="text-slate-500 font-medium truncate">· Автор</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Великий індикатор поточної фази -->
+        <div id="phaseBadge" class="px-5 py-2 rounded-2xl text-sm sm:text-base font-extrabold uppercase tracking-wider bg-blue-600 text-white shadow-sm transition-colors duration-200">
+          ГОТОВІ ПОЧАТИ
+        </div>
+
+        <!-- Кільцевий SVG-прогресбар + дихальне коло -->
+        <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center select-none">
+          <!-- М'яке дихальне коло (активується у режимі breathing) -->
+          <div id="breathHalo" class="breath-halo hidden absolute w-40 h-40 rounded-full bg-indigo-100/80 pointer-events-none" style="transform: scale(0.75);"></div>
+
+          <svg class="w-full h-full relative z-10" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="96" fill="none" stroke="#f1f5f9" stroke-width="12"></circle>
+            <circle id="progressRing" class="progress-ring-circle" cx="110" cy="110" r="96" fill="none"
+              stroke="#2563eb" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="603.19" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="absolute inset-0 z-20 flex flex-col items-center justify-center px-4">
+            <span id="timerDisplay" class="text-5xl sm:text-6xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+              00:00
+            </span>
+            <span id="timerSubtext" class="mt-1 text-xs sm:text-sm font-semibold text-slate-500">
+              Натисніть Старт
+            </span>
+          </div>
+        </div>
+
+        <!-- Кнопка пропуску відпочинку -->
+        <div id="skipRestContainer" class="hidden w-full max-w-xs">
+          <button id="btnSkipRest" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm border border-emerald-200 transition active:scale-[0.98]">
+            Пропустити відпочинок →
+          </button>
+        </div>
+
+        <!-- Кнопки керування -->
+        <div class="w-full max-w-md grid grid-cols-4 gap-2 sm:gap-3 pt-1">
+          <button id="btnPrevEx" type="button" title="Попередня вправа"
+            class="flex flex-col items-center justify-center py-3 px-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs active:scale-95 transition">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+            </svg>
+            <span>Назад</span>
+          </button>
+
+          <button id="btnPlayPause" type="button"
+            class="col-span-2 flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-md active:scale-[0.98] transition">
+            <span id="playIcon">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+            </span>
+            <span id="pauseIcon" class="hidden">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
+            </span>
+            <span id="playPauseText">Старт</span>
+          </button>
+
+          <button id="btnNextEx" type="button" title="Наступна вправа"
+            class="flex flex-col items-center justify-center py-3 px-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-xs active:scale-95 transition">
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
+            </svg>
+            <span>Далі</span>
+          </button>
+        </div>
+
+        <button id="btnResetEx" type="button"
+          class="text-xs font-semibold text-slate-400 hover:text-slate-600 transition py-1 px-3 rounded-lg">
+          ↻ Скинути поточну вправу
+        </button>
+      </div>
+
+      <!-- Картка техніки виконання -->
+      <div id="techniqueCard" class="bg-blue-50/70 rounded-3xl p-5 border border-blue-200/60 space-y-1.5">
+        <div id="techniqueHeader" class="flex items-center gap-2 text-blue-900 font-bold text-xs sm:text-sm uppercase tracking-wider">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>Підказка техніки</span>
+        </div>
+        <p id="activeTechniqueText" class="text-sm sm:text-base text-slate-700 leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- РЕЖИМ 3: ЗАВЕРШЕННЯ ТРЕНУВАННЯ -->
+    <section id="completeSection" class="hidden">
+      <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200/70 text-center space-y-5">
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-4xl shadow-inner">
+          ✨
+        </div>
+        <div class="space-y-2">
+          <h2 id="completeTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Тренування завершено!</h2>
+          <p id="completeSubtitle" class="text-sm sm:text-base text-slate-600">Чудова робота над технікою та стабільністю.</p>
+        </div>
+
+        <div class="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Час заняття:</span>
+          <span id="completeDuration" class="text-lg font-extrabold text-blue-600 tabular-nums">00:00</span>
+        </div>
+
+        <div id="completeHintBox" class="max-w-lg mx-auto bg-blue-50/80 rounded-2xl p-4 text-left border border-blue-100 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <strong class="text-blue-900 block mb-1">💡 Порада після заняття:</strong>
+          <span id="completeHintText"></span>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btnCompleteBack" type="button"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-md transition">
+            Повернутися до плану
+          </button>
+          <button id="btnCompleteRepeat" type="button"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base transition">
+            Повторити ще раз
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- МОДАЛЬНЕ ВІКНО YOUTUBE ВІДЕО-ПРИКЛАДУ -->
+  <div id="videoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+    <div id="videoModalDialog" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <!-- Шапка модального вікна -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider">Відео-приклад</span>
+            <span id="videoCustomBadge" class="hidden px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">Власне посилання</span>
+          </div>
+          <h3 id="videoModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">Назва вправи</h3>
+          <p id="videoModalAuthor" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">Автор відео</p>
+        </div>
+        <button id="btnCloseVideoModal" type="button" aria-label="Закрити відео"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Прокручуваний контент модального вікна -->
+      <div class="overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- Адаптивний 16:9 YouTube плеєр -->
+        <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-inner">
+          <iframe id="videoModalIframe"
+            class="absolute inset-0 w-full h-full"
+            src=""
+            title="Відео-приклад вправи"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>
+        </div>
+
+        <!-- Технічна підказка -->
+        <div class="bg-blue-50/70 rounded-2xl p-3.5 border border-blue-100 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <strong class="text-blue-900 font-bold">На що звернути увагу:</strong>
+          <span id="videoModalTechnique"></span>
+        </div>
+
+        <!-- Помітна кнопка-фолбек «Відкрити в YouTube ↗» -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p class="text-[11px] sm:text-xs text-slate-500 leading-relaxed">
+            Якщо ви відкрили додаток як локальний HTML-файл, YouTube може обмежувати вбудований плеєр — кнопка поруч завжди відкриє ролик у додатку YouTube.
+          </p>
+          <a id="btnOpenYouTubeExternal" href="#" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-xs active:scale-[0.98] transition">
+            <span>Відкрити в YouTube ↗</span>
+          </a>
+        </div>
+
+        <!-- Блок «Замінити на своє відео» (розгортається по кліку) -->
+        <div class="border-t border-slate-100 pt-3">
+          <button id="btnToggleCustomVideo" type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 transition py-1">
+            <svg id="customVideoChevron" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+            </svg>
+            <span>Замінити на своє відео (YouTube)</span>
+          </button>
+
+          <div id="customVideoForm" class="hidden mt-3 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5">
+            <label class="block text-xs font-semibold text-slate-600" for="inputCustomVideoUrl">
+              Вставте посилання (youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/...):
+            </label>
+            <input id="inputCustomVideoUrl" type="url" placeholder="https://youtu.be/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnSaveCustomVideo" type="button"
+                class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold active:scale-[0.98] transition">
+                Зберегти
+              </button>
+              <button id="btnResetCustomVideo" type="button"
+                class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300/80 text-slate-700 text-xs font-bold active:scale-[0.98] transition">
+                Скинути до стандартного
+              </button>
+            </div>
+            <p id="customVideoStatus" class="hidden text-xs font-semibold"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-5 text-center text-xs text-slate-400 px-4">
+    Базується на принципах IADMS · Зручно для телефона та планшета біля станка
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. ТЕМИ ОФОРМЛЕННЯ ДЛЯ 4 ГОЛОВНИХ ВКЛАДОК
+       ========================================================================= */
+    const TAB_THEMES = {
+      plan: {
+        id: 'plan',
+        label: '7-денний план',
+        sub: '15 хв',
+        logoBg: 'bg-blue-600',
+        activeTab: 'bg-blue-600 text-white shadow-sm',
+        primaryBtn: 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20',
+        badge: 'bg-blue-50 text-blue-700 border-blue-200/70',
+        progressBar: 'bg-blue-600',
+        ringPrimary: '#2563eb',
+        techCard: 'bg-blue-50/70 border-blue-200/60',
+        techHeader: 'text-blue-900',
+        completeHint: 'Якщо це тренування було розминкою перед уроком — після балету перейдіть у вкладку «Вечір (10 хв)» для безпечної статичної розтяжки литок та відновлення.'
+      },
+      morning: {
+        id: 'morning',
+        label: 'Ранок',
+        sub: '10 хв',
+        logoBg: 'bg-sky-600',
+        activeTab: 'bg-sky-600 text-white shadow-sm',
+        primaryBtn: 'bg-sky-600 hover:bg-sky-700 shadow-sky-600/20',
+        badge: 'bg-sky-50 text-sky-800 border-sky-200/70',
+        progressBar: 'bg-sky-600',
+        ringPrimary: '#0284c7',
+        techCard: 'bg-sky-50/70 border-sky-200/60',
+        techHeader: 'text-sky-900',
+        completeHint: 'Чудовий старт дня! Глибокий кор і спина активовані без навантаження на стопи — це допоможе тримати рівну вісь протягом усього дня.'
+      },
+      barre: {
+        id: 'barre',
+        label: 'Станок',
+        sub: '25 хв',
+        logoBg: 'bg-slate-800',
+        activeTab: 'bg-slate-800 text-white shadow-sm',
+        primaryBtn: 'bg-slate-800 hover:bg-slate-900 shadow-slate-800/20',
+        badge: 'bg-slate-100 text-slate-800 border-slate-300/70',
+        progressBar: 'bg-slate-800',
+        ringPrimary: '#334155',
+        techCard: 'bg-slate-100/80 border-slate-300/70',
+        techHeader: 'text-slate-900',
+        completeHint: 'Домашній станок виконано! Після станка рекомендується зробити 10-хвилинний комплекс «Вечір» для розтяжки литок, камбалоподібного м\'яза та глибоких ротаторів.'
+      },
+      evening: {
+        id: 'evening',
+        label: 'Вечір',
+        sub: '10 хв',
+        logoBg: 'bg-indigo-600',
+        activeTab: 'bg-indigo-600 text-white shadow-sm',
+        primaryBtn: 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20',
+        badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+        progressBar: 'bg-indigo-600',
+        ringPrimary: '#4f46e5',
+        techCard: 'bg-indigo-50/70 border-indigo-200/60',
+        techHeader: 'text-indigo-900',
+        completeHint: 'Тіло розслаблене, м\'язи та сухожилля готові до якісного відновлення під час сну. Спокійного вечора!'
+      }
+    };
+
+    /* =========================================================================
+       2. ДАНІ ВСІХ 4 ВКЛАДОК ТА ВІДЕО-ПРИКЛАДІВ (YouTube videoId + author)
+       ========================================================================= */
+    const SEVEN_DAY_PLAN = [
+      {
+        id: 'mon',
+        short: 'Пн',
+        name: 'Понеділок',
+        focus: 'Сила арки, вісь гомілки та базова виворотність',
+        equipment: ['Тенісний м\'яч', 'Килимок', 'Опора'],
+        exercises: [
+          {
+            id: 'mon-1',
+            title: 'М\'який реліз стопи тенісним м\'ячем',
+            mode: 'timed',
+            summary: '60с × 2 сторони · пауза 5с',
+            sides: ['Права стопа', 'Ліва стопа'],
+            duration: 60,
+            restBetweenSets: 5,
+            phaseLabel: 'М\'ЯКЕ ПРОКАТУВАННЯ',
+            phaseType: 'active',
+            technique: 'М\'яке прокатування підошви без сильного тиску на п\'яту.',
+            videoId: '7DPHK17krIY',
+            author: 'Progressing Ballet Technique (PBT)'
+          },
+          {
+            id: 'mon-2',
+            title: '«Коротка стопа» (Doming)',
+            mode: 'tempo',
+            summary: '2 підходи × 8 повт. · фіксація 5с',
+            sides: ['Підхід 1 з 2', 'Підхід 2 з 2'],
+            reps: 8,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'ПІДТЯГНУТИ АРКУ', duration: 2, type: 'active' },
+              { label: 'ФІКСАЦІЯ', duration: 5, type: 'hold' },
+              { label: 'РОЗСЛАБИТИ', duration: 2, type: 'rest_phase' }
+            ],
+            technique: 'Підтягуй основу великого пальця до п\'яти. Пальці залишаються довгими на підлозі, не підгинай їх!',
+            videoId: 'k4-FDESv0fM',
+            author: 'Lisa Howell (The Ballet Blog)'
+          },
+          {
+            id: 'mon-3',
+            title: '«Мушля» (Clamshells) з контролем таза',
+            mode: 'tempo',
+            summary: '2 підходи × 12 повт. на бік · пауза 2с',
+            sides: ['Правий бік · Підхід 1', 'Лівий бік · Підхід 1', 'Правий бік · Підхід 2', 'Лівий бік · Підхід 2'],
+            reps: 12,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'ВГОРУ', duration: 2, type: 'active' },
+              { label: 'ПАУЗА', duration: 2, type: 'hold' },
+              { label: 'ВНИЗ', duration: 2, type: 'eccentric' }
+            ],
+            technique: 'Рука на клубовій кістці: таз не завалюється назад. Працює глибоко під сідницею.',
+            videoId: '_dMOwuSt8O4',
+            author: 'Train Like a Ballerina'
+          },
+          {
+            id: 'mon-4',
+            title: 'Підйоми в паралель з м\'ячиком між п\'ятами',
+            mode: 'tempo',
+            summary: '3 підходи × 10 повт. · 3с вгору, 2с пауза, 3с вниз',
+            sides: ['Підхід 1 з 3', 'Підхід 2 з 3', 'Підхід 3 з 3'],
+            reps: 10,
+            restBetweenSets: 12,
+            phases: [
+              { label: 'ВГОРУ', duration: 3, type: 'active' },
+              { label: 'ПАУЗА', duration: 2, type: 'hold' },
+              { label: 'ПОВІЛЬНО ВНИЗ', duration: 3, type: 'eccentric' }
+            ],
+            technique: 'Тримай м\'ячик між внутрішніми щиколотками. Не завалюйся на мізинець (без sickling).',
+            videoId: 'BQwtYWVCG0k',
+            author: 'BodyKinect by Kendall'
+          },
+          {
+            id: 'mon-5',
+            title: 'Динамічні перекати стопи',
+            mode: 'timed',
+            summary: '120с (2 хв)',
+            sides: ['Обидві стопи'],
+            duration: 120,
+            restBetweenSets: 0,
+            phaseLabel: 'ПЛАВНІ ПЕРЕКАТИ',
+            phaseType: 'active',
+            technique: 'Плавний перекат п\'ята → півпальці → п\'ята. Без статичної розтяжки перед уроком.',
+            videoId: 'YVCytrJJOio',
+            author: 'Dance Masterclass (Physio)'
+          }
+        ]
+      },
+      {
+        id: 'tue',
+        short: 'Вт',
+        name: 'Вівторок',
+        focus: 'Пропріоцепція на свіжу нервову систему та ротатори',
+        equipment: ['Складений рушник', 'Опора', 'Килимок'],
+        exercises: [
+          {
+            id: 'tue-1',
+            title: 'Розминка «Піаніно» пальцями',
+            mode: 'timed',
+            summary: '120с (2 хв)',
+            sides: ['Обидві стопи'],
+            duration: 120,
+            restBetweenSets: 0,
+            phaseLabel: 'РОЗМИНКА ПАЛЬЦІВ',
+            phaseType: 'active',
+            technique: 'Почергово піднімай великий палець (4 інші притиснуті), потім 4 пальці (великий притиснутий).',
+            videoId: '6oXL-GBKQOc',
+            author: 'Complete Podiatry'
+          },
+          {
+            id: 'tue-2',
+            title: 'Релеве на одній нозі із заплющеними очима',
+            mode: 'timed',
+            summary: '3 підходи × 15с на ногу · пауза 8с',
+            sides: [
+              'Права нога · Підхід 1', 'Ліва нога · Підхід 1',
+              'Права нога · Підхід 2', 'Ліва нога · Підхід 2',
+              'Права нога · Підхід 3', 'Ліва нога · Підхід 3'
+            ],
+            duration: 15,
+            restBetweenSets: 8,
+            phaseLabel: 'ЗАПЛЮЩІТЬ ОЧІ!',
+            phaseType: 'eyes_closed',
+            technique: 'Торкайся опори одним пальцем для підстраховки. Відчувай опору в основі 1-го та 2-го пальців.',
+            videoId: 'vj5G3TX0xJI',
+            author: 'Explore Movement'
+          },
+          {
+            id: 'tue-3',
+            title: 'Баланс на одній нозі на складеному рушнику',
+            mode: 'timed',
+            summary: '2 підходи × 30с на ногу · пауза 8с',
+            sides: ['Права нога · Підхід 1', 'Ліва нога · Підхід 1', 'Права нога · Підхід 2', 'Ліва нога · Підхід 2'],
+            duration: 30,
+            restBetweenSets: 8,
+            phaseLabel: 'УТРИМАННЯ БАЛАНСУ',
+            phaseType: 'hold',
+            technique: 'Стопа плоска, коліно м\'яке, арка стопи активна (не просідає).',
+            videoId: 'HwJUXz6jnkg',
+            author: 'Feel Good Life'
+          },
+          {
+            id: 'tue-4',
+            title: 'Ротація лежачи на животі з зігнутим коліном (Prone Bent-Knee Rotation)',
+            mode: 'tempo',
+            summary: '2 підходи × 10 повт. на ногу · 2с → 2с → 2с',
+            sides: ['Права нога · Підхід 1', 'Ліва нога · Підхід 1', 'Права нога · Підхід 2', 'Ліва нога · Підхід 2'],
+            reps: 10,
+            restBetweenSets: 8,
+            phases: [
+              { label: 'ВСЕРЕДИНУ', duration: 2, type: 'active' },
+              { label: 'ПАУЗА', duration: 2, type: 'hold' },
+              { label: 'НАЗАД', duration: 2, type: 'eccentric' }
+            ],
+            technique: 'Таз щільно притиснутий до килимка. Гомілка опускається всередину (зовнішня ротація стегна).',
+            videoId: 'HqqgZU3Q4v0',
+            author: 'Kiera Kenyon PT'
+          }
+        ]
+      },
+      {
+        id: 'wed',
+        short: 'Ср',
+        name: 'Середа',
+        focus: 'Ексцентричний контроль і бічні стабілізатори',
+        equipment: ['Стрічка TheraBand', 'Сходинка або книга'],
+        exercises: [
+          {
+            id: 'wed-1',
+            title: '4-векторна робота зі стрічкою TheraBand',
+            mode: 'timed',
+            summary: '180с (pointe-flex, еверсія, інверсія по 12 повт.)',
+            sides: ['Права та ліва стопа (4 вектори)'],
+            duration: 180,
+            restBetweenSets: 0,
+            phaseLabel: 'РОБОТА ЗІ СТРІЧКОЮ',
+            phaseType: 'active',
+            technique: 'Повільний контроль у кожній точці (pointe-flex, еверсія, інверсія по 12 повт.). На еверсії тягни мізинець до вуха проти опору.',
+            videoId: 'WWVZyqZLOJY',
+            author: 'TSAOG Orthopaedics PT'
+          },
+          {
+            id: 'wed-2',
+            title: 'Ексцентричні опускання зі сходинки на одній нозі',
+            mode: 'tempo',
+            summary: '2 підходи × 8 повт. на ногу · 1с вгору, 4с вниз',
+            sides: ['Права нога · Підхід 1', 'Ліва нога · Підхід 1', 'Права нога · Підхід 2', 'Ліва нога · Підхід 2'],
+            reps: 8,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'ПІДЙОМ НА ДВОХ', duration: 1, type: 'active' },
+              { label: 'ПОВІЛЬНИЙ СПУСК НА ОДНІЙ', duration: 4, type: 'eccentric' }
+            ],
+            technique: 'Опускай п\'яту лише до рівня сходинки (горизонталі), не нижче, щоб берегти ахілл.',
+            videoId: 'pW0-9bmdsSk',
+            author: 'Ty Training'
+          },
+          {
+            id: 'wed-3',
+            title: 'Вправа «Літачок» (Airplane)',
+            mode: 'tempo',
+            summary: '2 підходи × 5 повт. на ногу · 3с → 3с',
+            sides: ['Права опорна · Підхід 1', 'Ліва опорна · Підхід 1', 'Права опорна · Підхід 2', 'Ліва опорна · Підхід 2'],
+            reps: 5,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'РОЗКРИТИ ТАЗ', duration: 3, type: 'active' },
+              { label: 'ПОВЕРНУТИ В КВАДРАТ', duration: 3, type: 'eccentric' }
+            ],
+            technique: 'Синхронізуй кор, ротатори та арку опорної стопи. Рух повільний і контрольований.',
+            videoId: 'Z6xDtHvZ5is',
+            author: 'Ballet Science'
+          }
+        ]
+      },
+      {
+        id: 'thu',
+        short: 'Чт',
+        name: 'Четвер',
+        focus: 'Активне відновлення та мобільність',
+        equipment: ['Тенісний м\'яч', 'Килимок'],
+        exercises: [
+          {
+            id: 'thu-1',
+            title: 'М\'який масаж підошви та гомілки м\'ячиком',
+            mode: 'timed',
+            summary: '120с × 2 сторони · пауза 5с',
+            sides: ['Права нога', 'Ліва нога'],
+            duration: 120,
+            restBetweenSets: 5,
+            phaseLabel: 'М\'ЯКИЙ МАСАЖ',
+            phaseType: 'active',
+            technique: 'Легкий тиск, знімаємо напругу після середини тижня.',
+            videoId: '7DPHK17krIY',
+            author: 'Progressing Ballet Technique (PBT)'
+          },
+          {
+            id: 'thu-2',
+            title: 'Артикуляція стопи сидячи + активне витягування',
+            mode: 'timed',
+            summary: '240с (4 хв)',
+            sides: ['Обидві стопи'],
+            duration: 240,
+            restBetweenSets: 0,
+            phaseLabel: 'АРТИКУЛЯЦІЯ СТОПИ',
+            phaseType: 'hold',
+            technique: 'Повільно пропрацьовуй суглоб → плесно → пальці. Жодного болю в задній частині щиколотки!',
+            videoId: '5CWeLL43S9E',
+            author: 'The Balanced Ballerina'
+          },
+          {
+            id: 'thu-3',
+            title: '«Коротка стопа» (Doming) у легкому режимі',
+            mode: 'tempo',
+            summary: '2 підходи × 6 повт. · фіксація 4с',
+            sides: ['Підхід 1 з 2', 'Підхід 2 з 2'],
+            reps: 6,
+            restBetweenSets: 8,
+            phases: [
+              { label: 'ПІДТЯГНУТИ АРКУ', duration: 2, type: 'active' },
+              { label: 'ЛЕГКА ФІКСАЦІЯ', duration: 4, type: 'hold' },
+              { label: 'РОЗСЛАБИТИ', duration: 2, type: 'rest_phase' }
+            ],
+            technique: 'Нейромоторне нагадування для склепіння стопи без втоми.',
+            videoId: '7EQ_9LfUYcM',
+            author: 'Dr. Andrew Fix PT'
+          },
+          {
+            id: 'thu-4',
+            title: 'Дихальна активація глибокого кору лежачи',
+            mode: 'breathing',
+            summary: '240с · 4с вдих / 5с видих',
+            sides: ['Лежачи на спині'],
+            duration: 240,
+            inhaleSec: 4,
+            exhaleSec: 5,
+            restBetweenSets: 0,
+            technique: 'На видиху м\'яко підтягуй низ живота та повільно витягуй ногу, не відриваючи поперек.',
+            videoId: 'iIGnXB8v0xI',
+            author: 'Empowered Physical Therapy'
+          }
+        ]
+      },
+      {
+        id: 'fri',
+        short: 'Пт',
+        name: 'П\'ятниця',
+        focus: 'Інтеграція — активна виворотність, кор і високе релеве',
+        equipment: ['Килимок', 'Шкарпетки або паперові тарілки', 'Опора'],
+        exercises: [
+          {
+            id: 'fri-1',
+            title: '«Мертвий жук» (Dead Bug)',
+            mode: 'tempo',
+            summary: '2 підходи × 8 повт. на бік (16 рухів)',
+            sides: ['Підхід 1 з 2 (чергуй боки)', 'Підхід 2 з 2 (чергуй боки)'],
+            reps: 16,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'ВИТЯГНУТИ', duration: 3, type: 'active' },
+              { label: 'ПОВЕРНУТИ', duration: 2, type: 'eccentric' }
+            ],
+            technique: 'Поперек стабільний, ребра не стирчать вгору.',
+            videoId: 'pOj51fxyoGY',
+            author: 'Train Like a Ballerina'
+          },
+          {
+            id: 'fri-2',
+            title: 'Обертання стоячи на слизькій поверхні (Gliding Disks)',
+            mode: 'tempo',
+            summary: '2 підходи × 10 повт. · 3с → 2с → 2с',
+            sides: ['Підхід 1 з 2', 'Підхід 2 з 2'],
+            reps: 10,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'РОЗКРИТИ В 1-ШУ', duration: 3, type: 'active' },
+              { label: 'ПАУЗА', duration: 2, type: 'hold' },
+              { label: 'В ПАРАЛЕЛЬ', duration: 2, type: 'eccentric' }
+            ],
+            technique: 'Працюють лише глибокі ротатори. Запам\'ятай цей чесний кут виворотності!',
+            videoId: 'HuMRKKAre28',
+            author: 'Clegg & Guest Physical Therapy'
+          },
+          {
+            id: 'fri-3',
+            title: 'Підйоми на релеве у 1-й виворітній позиції',
+            mode: 'tempo',
+            summary: '3 підходи × 8 повт. · 2с вгору, 3с пауза, 2с вниз',
+            sides: ['Підхід 1 з 3', 'Підхід 2 з 3', 'Підхід 3 з 3'],
+            reps: 8,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'ВГОРУ', duration: 2, type: 'active' },
+              { label: 'ПАУЗА', duration: 3, type: 'hold' },
+              { label: 'ВНИЗ', duration: 2, type: 'eccentric' }
+            ],
+            technique: 'Чітко в межах активного кута. Утримуй основу 1-го пальця на підлозі, не завалюй арку.',
+            videoId: 'BQwtYWVCG0k',
+            author: 'BodyKinect by Kendall'
+          },
+          {
+            id: 'fri-4',
+            title: 'Переходи з 2-ї позиції у retiré (passé) на релеве',
+            mode: 'tempo',
+            summary: '2 підходи × 6 повт. на ногу · фіксація 3с',
+            sides: ['Права опорна · Підхід 1', 'Ліва опорна · Підхід 1', 'Права опорна · Підхід 2', 'Ліва опорна · Підхід 2'],
+            reps: 6,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'ВИХІД У PASSÉ', duration: 2, type: 'active' },
+              { label: 'ФІКСАЦІЯ', duration: 3, type: 'hold' },
+              { label: 'ПОВЕРНЕННЯ', duration: 2, type: 'eccentric' }
+            ],
+            technique: 'Таз рівний, опорна нога витягнута вгору.',
+            videoId: 'kUfb9wR7Cao',
+            author: 'Dance Masterclass'
+          }
+        ]
+      },
+      {
+        id: 'sat',
+        short: 'Сб',
+        name: 'Субота',
+        focus: 'Баланс без зору, виворотність у русі та стабільність',
+        equipment: ['Стрічка TheraBand', 'Килимок'],
+        exercises: [
+          {
+            id: 'sat-1',
+            title: 'Розминка гомілковостопного суглоба зі стрічкою',
+            mode: 'timed',
+            summary: '60с × 2 сторони · пауза 5с',
+            sides: ['Права нога', 'Ліва нога'],
+            duration: 60,
+            restBetweenSets: 5,
+            phaseLabel: 'КРУГОВІ РУХИ СТОПОЮ',
+            phaseType: 'active',
+            technique: 'Плавні кругові рухи з легким опором.',
+            videoId: 'WWVZyqZLOJY',
+            author: 'TSAOG Orthopaedics PT'
+          },
+          {
+            id: 'sat-2',
+            title: 'Баланс у passé на півпальцях без опори',
+            mode: 'tempo',
+            summary: '4 спроби × 10с на ногу · 5с відкриті → 5с заплющені очі',
+            sides: [
+              'Права опорна · Спроба 1', 'Ліва опорна · Спроба 1',
+              'Права опорна · Спроба 2', 'Ліва опорна · Спроба 2',
+              'Права опорна · Спроба 3', 'Ліва опорна · Спроба 3',
+              'Права опорна · Спроба 4', 'Ліва опорна · Спроба 4'
+            ],
+            reps: 1,
+            restBetweenSets: 8,
+            phases: [
+              { label: 'ВІДКРИТІ ОЧІ (ФОКУС)', duration: 5, type: 'active' },
+              { label: 'ЗАПЛЮЩІТЬ ОЧІ!', duration: 5, type: 'eyes_closed' }
+            ],
+            technique: 'Перші 5 сек тримай погляд на точці, після подвійного сигналу заплющ очі на 5 сек.',
+            videoId: 'vj5G3TX0xJI',
+            author: 'Explore Movement'
+          },
+          {
+            id: 'sat-3',
+            title: 'Бічний passé / développé лежачи на боці',
+            mode: 'tempo',
+            summary: '2 підходи × 8 повт. на бік · 3с → 2с → 3с',
+            sides: ['Правий бік · Підхід 1', 'Лівий бік · Підхід 1', 'Правий бік · Підхід 2', 'Лівий бік · Підхід 2'],
+            reps: 8,
+            restBetweenSets: 8,
+            phases: [
+              { label: 'ВГОРУ', duration: 3, type: 'active' },
+              { label: 'ФІКСАЦІЯ', duration: 2, type: 'hold' },
+              { label: 'ВНИЗ', duration: 3, type: 'eccentric' }
+            ],
+            technique: 'Таз строго вертикальний, не завалюється назад. Коліно дивиться в стелю.',
+            videoId: 'oszqFzz_NV4',
+            author: 'Marissa Schaeffer PT'
+          },
+          {
+            id: 'sat-4',
+            title: 'Міні-присідання (demi-plié) на одній нозі',
+            mode: 'tempo',
+            summary: '2 підходи × 8 повт. на ногу · 3с → 2с',
+            sides: ['Права нога · Підхід 1', 'Ліва нога · Підхід 1', 'Права нога · Підхід 2', 'Ліва нога · Підхід 2'],
+            reps: 8,
+            restBetweenSets: 10,
+            phases: [
+              { label: 'PLIÉ', duration: 3, type: 'eccentric' },
+              { label: 'ВИТЯГНУТИ', duration: 2, type: 'active' }
+            ],
+            technique: 'Коліно йде чітко над 2-м пальцем, арка стопи не просідає.',
+            videoId: 'DPqPyQviz7U',
+            author: 'FlySpace Physical Therapy NYC'
+          }
+        ]
+      },
+      {
+        id: 'sun',
+        short: 'Нд',
+        name: 'Неділя',
+        focus: 'Повний відпочинок + опціональний тест прогресу раз на 3–4 тижні',
+        equipment: [],
+        isRestDay: true,
+        exercises: []
+      }
+    ];
+
+    /* ВКЛАДКА 2: Ранок (10 хв) */
+    const MORNING_WORKOUT = {
+      title: 'Ранок: Вісь, спина та глибокий кор',
+      badge: 'Не навантажує стопи • Можна 5–6 разів на тиждень',
+      durationLabel: '~10 хв',
+      subtitle: 'М\'яка активація центру тіла, мобільність грудного відділу та стабілізація лопаток після сну.',
+      equipment: ['Килимок', 'Вільна стіна'],
+      exercises: [
+        {
+          id: 'morn-1',
+          title: 'Дихання в ребра на 360°',
+          mode: 'breathing',
+          summary: '90с · 4с вдих / 5с видих',
+          sides: ['Лежачи на спині'],
+          duration: 90,
+          inhaleSec: 4,
+          exhaleSec: 5,
+          restBetweenSets: 0,
+          technique: 'Долоні на нижніх ребрах. Ребра розширюються вбік і в підлогу, живіт не надувається.',
+          videoId: 'iIGnXB8v0xI',
+          author: 'Empowered Physical Therapy'
+        },
+        {
+          id: 'morn-2',
+          title: 'Мобільність грудного відділу (Thread the Needle)',
+          mode: 'tempo',
+          summary: '6 повт. на бік · 3с → 3с',
+          sides: ['Права рука', 'Ліва рука'],
+          reps: 6,
+          restBetweenSets: 6,
+          phases: [
+            { label: 'ПІРНУТИ', duration: 3, type: 'eccentric' },
+            { label: 'РОЗКРИТИСЯ ВГОРУ', duration: 3, type: 'active' }
+          ],
+          technique: 'М\'яке скручування в грудному відділі без прогину в попереку — для гарного épaulement.',
+          videoId: '-9buWPq_7II',
+          author: 'REO Physical Therapy'
+        },
+        {
+          id: 'morn-3',
+          title: '«Ангели біля стіни» (Wall Angels)',
+          mode: 'tempo',
+          summary: '10 повт. · 3с → 3с',
+          sides: ['Спиною до стіни'],
+          reps: 10,
+          restBetweenSets: 0,
+          phases: [
+            { label: 'РУКИ ВГОРУ', duration: 3, type: 'active' },
+            { label: 'ПОВІЛЬНО ВНИЗ', duration: 3, type: 'eccentric' }
+          ],
+          technique: 'Крижі, лопатки і потилиця біля стіни. Тримай лопатки опущеними, не прогинай поперек.',
+          videoId: 'xg5fYtn305I',
+          author: 'Insider Physical Therapy'
+        },
+        {
+          id: 'morn-4',
+          title: '«Птах-собака» (Bird-Dog)',
+          mode: 'tempo',
+          summary: '2 підходи × 8 повт. · фіксація 3с',
+          sides: ['Підхід 1 з 2 (чергуй боки)', 'Підхід 2 з 2 (чергуй боки)'],
+          reps: 8,
+          restBetweenSets: 10,
+          phases: [
+            { label: 'ВИТЯГНУТИ', duration: 2, type: 'active' },
+            { label: 'ФІКСАЦІЯ', duration: 3, type: 'hold' },
+            { label: 'ПОВЕРНУТИ', duration: 2, type: 'eccentric' }
+          ],
+          technique: 'Протилежна рука й нога в одну лінію. Не задирай ногу вище таза і не розвертай стегно.',
+          videoId: 'xEDnlOxeJH4',
+          author: 'Hinge Health PT'
+        },
+        {
+          id: 'morn-5',
+          title: 'Сідничний місток (Glute Bridge)',
+          mode: 'tempo',
+          summary: '2 підходи × 10 повт. · фіксація 2с',
+          sides: ['Підхід 1 з 2', 'Підхід 2 з 2'],
+          reps: 10,
+          restBetweenSets: 10,
+          phases: [
+            { label: 'ПІДНЯТИ ТАЗ', duration: 2, type: 'active' },
+            { label: 'ФІКСАЦІЯ', duration: 2, type: 'hold' },
+            { label: 'ПОВІЛЬНО ВНИЗ', duration: 2, type: 'eccentric' }
+          ],
+          technique: 'Підйом на видиху до прямої лінії. Активує сідниці без затискання попереку.',
+          videoId: 'PhTDzR0TpZs',
+          author: 'Hinge Health PT'
+        }
+      ]
+    };
+
+    /* ВКЛАДКА 3: Домашній станок (25 хв) */
+    const BARRE_WORKOUT = {
+      title: 'Домашній станок',
+      badge: 'Повільний технічний темп • Без стрибків',
+      durationLabel: '~25 хв',
+      subtitle: 'Вдумлива робота над віссю, артикуляцією стопи, активною виворотністю та балансом удома.',
+      equipment: ['Балетний станок', 'Балетки або шкарпетки'],
+      exercises: [
+        {
+          id: 'barre-1',
+          title: 'Pliés (1-ша, 2-га, 5-та позиції)',
+          mode: 'timed',
+          summary: '240с (4 хв)',
+          sides: ['Обличчям до станка'],
+          duration: 240,
+          restBetweenSets: 0,
+          phaseLabel: 'PLIÉS · ЧИСТА ВІСЬ',
+          phaseType: 'active',
+          technique: 'Коліна йдуть строго над 2-м пальцем; п\'яти на підлозі максимально довго; стопа не завалюється всередину (rolling in).',
+          videoId: 'j4KukD-lV4I',
+          author: 'Dr. Jenna Loewer (Dance PT)'
+        },
+        {
+          id: 'barre-2',
+          title: 'Battements tendus & jetés',
+          mode: 'timed',
+          summary: '300с (2 сторони × 150с)',
+          sides: ['Права сторона (ліва рука на станку)', 'Ліва сторона (права рука на станку)'],
+          duration: 150,
+          restBetweenSets: 8,
+          phaseLabel: 'TENDUS & JETÉS',
+          phaseType: 'active',
+          technique: 'Повна артикуляція стопи через подушечку до пальців і назад. Не провалюйся в опорне стегно.',
+          videoId: 'CqnMJTecRZc',
+          author: 'The Whole Pointe'
+        },
+        {
+          id: 'barre-3',
+          title: 'Ronds de jambe à terre',
+          mode: 'timed',
+          summary: '180с (2 сторони × 90с)',
+          sides: ['Права нога працює', 'Ліва нога працює'],
+          duration: 90,
+          restBetweenSets: 8,
+          phaseLabel: 'RONDS DE JAMBE',
+          phaseType: 'active',
+          technique: 'Нерухомий квадратний таз. Нога обертається саме в кульшовому суглобі (Deep Six), поперек спокійний.',
+          videoId: '_wSOE3OXUwg',
+          author: 'Ballet with Marcin'
+        },
+        {
+          id: 'barre-4',
+          title: 'Battements fondus + Relevés',
+          mode: 'timed',
+          summary: '240с (2 сторони × 120с)',
+          sides: ['Права нога працює', 'Ліва нога працює'],
+          duration: 120,
+          restBetweenSets: 8,
+          phaseLabel: 'FONDUS + RELEVÉS',
+          phaseType: 'hold',
+          technique: 'Одночасне повільне витягування опорного коліна та робочої ноги. Плавний підйом без підгинання пальців.',
+          videoId: '-HFj5UvSUZ4',
+          author: 'Runqiao Du Ballet Coaching'
+        },
+        {
+          id: 'barre-5',
+          title: 'Adagio / Développés',
+          mode: 'timed',
+          summary: '240с (2 сторони × 120с)',
+          sides: ['Права нога працює', 'Ліва нога працює'],
+          duration: 120,
+          restBetweenSets: 8,
+          phaseLabel: 'ADAGIO / DÉVELOPPÉS',
+          phaseType: 'hold',
+          technique: 'Висота не головне! Не піднімай стегно робочої ноги і тримай виворотність опорної стопи.',
+          videoId: 'qC05FC7nIO4',
+          author: 'Ballet With Isabella'
+        },
+        {
+          id: 'barre-6',
+          title: 'Relevés та баланс обличчям до станка',
+          mode: 'timed',
+          summary: '240с (4 хв)',
+          sides: ['Обличчям до станка'],
+          duration: 240,
+          restBetweenSets: 0,
+          phaseLabel: 'RELEVÉS ТА БАЛАНС',
+          phaseType: 'eyes_closed',
+          technique: 'Підйоми в sous-sus та retiré (passé) з відпусканням рук на 5–10 сек. Наприкінці спробуй заплющити очі на 2–3 сек.',
+          videoId: 'BQwtYWVCG0k',
+          author: 'BodyKinect by Kendall'
+        }
+      ]
+    };
+
+    /* ВКЛАДКА 4: Вечір (10 хв) */
+    const EVENING_WORKOUT = {
+      title: 'Вечір: Відновлення, статика та розвантаження',
+      badge: 'Після занять або за 1–2 год до сну • Безпечна статика та релаксація',
+      durationLabel: '~10 хв',
+      subtitle: 'Зняття напруги з литок, стоп і глибоких ротаторів таза, перемикання нервової системи на відновлення.',
+      equipment: ['Ролик або тенісний м\'яч', 'Килимок', 'Стіна'],
+      exercises: [
+        {
+          id: 'eve-1',
+          title: 'М\'який міофасціальний реліз стоп і гомілок',
+          mode: 'timed',
+          summary: '90с × 2 сторони · пауза 5с',
+          sides: ['Права стопа і гомілка', 'Ліва стопа і гомілка'],
+          duration: 90,
+          restBetweenSets: 5,
+          phaseLabel: 'ПОВІЛЬНИЙ РЕЛІЗ',
+          phaseType: 'active',
+          technique: 'Повільне прокатування підошви та задньої поверхні гомілок. Обминай підколінну ямку та кісточки.',
+          videoId: '7DPHK17krIY',
+          author: 'Progressing Ballet Technique (PBT)'
+        },
+        {
+          id: 'eve-2',
+          title: 'Статична розтяжка литок біля стіни (пряме + зігнуте коліно)',
+          mode: 'timed',
+          summary: '40с × 4 підходи · пауза 5с',
+          sides: [
+            'Права нога · пряме коліно',
+            'Ліва нога · пряме коліно',
+            'Права нога · зігнуте коліно (soleus)',
+            'Ліва нога · зігнуте коліно (soleus)'
+          ],
+          duration: 40,
+          restBetweenSets: 5,
+          phaseLabel: 'СТАТИЧНА РОЗТЯЖКА ЛИТОК',
+          phaseType: 'hold',
+          technique: 'П\'ята щільно на підлозі. Спочатку пряме коліно (литковий м\'яз), потім злегка зігнуте (глибокий soleus).',
+          videoId: 'dEJgPRgsnnY',
+          author: '[P]rehab'
+        },
+        {
+          id: 'eve-3',
+          title: 'Розтяжка згиначів стегна (Half-Kneeling Hip Flexor)',
+          mode: 'timed',
+          summary: '40с × 2 сторони · пауза 6с',
+          sides: ['Права сторона', 'Ліва сторона'],
+          duration: 40,
+          restBetweenSets: 6,
+          phaseLabel: 'ЗГИНАЧІ СТЕГНА',
+          phaseType: 'hold',
+          technique: 'Випад на коліні, злегка підкрути таз під себе (сідниця задньої ноги активна), корпус рівний.',
+          videoId: 'mzPvzMivukw',
+          author: 'Hospital for Special Surgery'
+        },
+        {
+          id: 'eve-4',
+          title: 'Розтяжка «глибокої шістки» (Figure-4 Stretch)',
+          mode: 'timed',
+          summary: '45с × 2 сторони · пауза 6с',
+          sides: ['Права сідниця', 'Ліва сідниця'],
+          duration: 45,
+          restBetweenSets: 6,
+          phaseLabel: 'ГЛИБОКІ РОТАТОРИ',
+          phaseType: 'hold',
+          technique: 'Лежачи на спині, щиколотка на протилежному коліні, м\'яко підтягни стегно до грудей.',
+          videoId: 'xVq2-g_leTI',
+          author: 'Catalyst Physical Therapy'
+        },
+        {
+          id: 'eve-5',
+          title: '«Ноги на стіну» (Legs Up the Wall) + дихання',
+          mode: 'breathing',
+          summary: '150с (2.5 хв) · 4с вдих / 6с видих',
+          sides: ['Релаксація біля стіни'],
+          duration: 150,
+          inhaleSec: 4,
+          exhaleSec: 6,
+          restBetweenSets: 0,
+          technique: 'Покращує венозний відтік зі стоп і заспокоює нервову систему перед сном.',
+          videoId: 'do_1LisFah0',
+          author: "Runner's World"
+        }
+      ]
+    };
+
+    /* Тест прогресу IADMS для Неділі */
+    const HEEL_RISE_TEST = {
+      exercises: [
+        {
+          id: 'sun-test',
+          title: 'Тест 25 підйомів на одній нозі (Heel Rise Test)',
+          mode: 'tempo',
+          summary: '25 повт. на кожну ногу · темп 1с вгору / 1с вниз',
+          sides: ['Права нога (Тест)', 'Ліва нога (Тест)'],
+          reps: 25,
+          restBetweenSets: 15,
+          phases: [
+            { label: 'ВГОРУ', duration: 1, type: 'active' },
+            { label: 'ВНИЗ', duration: 1, type: 'eccentric' }
+          ],
+          technique: 'Стій біля опори (торкаючись кінчиками пальців для балансу). Піднімайся на повну висоту релеве в темпі 1 підйом за 2 сек без тремтіння та підкручування пальців.',
+          videoId: '8rle0b2wk5U',
+          author: 'physiodancer (Pointe Readiness Tests)'
+        }
+      ]
+    };
+
+    /* =========================================================================
+       3. СИНТЕЗАТОР ЗВУКОВИХ СИГНАЛІВ (Web Audio API) + WAKE LOCK API
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playTone(freq, duration = 0.22, type = 'sine', volume = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      playPhase(phaseType) {
+        if (!this.enabled) return;
+        switch (phaseType) {
+          case 'active':
+            this.playTone(523.25, 0.20, 'sine', 0.14);
+            break;
+          case 'hold':
+            this.playTone(659.25, 0.25, 'sine', 0.13);
+            break;
+          case 'eccentric':
+            this.playTone(440.00, 0.24, 'triangle', 0.11);
+            break;
+          case 'rest_phase':
+            this.playTone(392.00, 0.20, 'sine', 0.09);
+            break;
+          case 'inhale':
+            this.playTone(392.00, 0.35, 'sine', 0.09, 0);
+            this.playTone(493.88, 0.40, 'sine', 0.08, 0.12);
+            break;
+          case 'exhale':
+            this.playTone(440.00, 0.35, 'sine', 0.08, 0);
+            this.playTone(329.63, 0.45, 'sine', 0.08, 0.12);
+            break;
+          case 'eyes_closed':
+            // Особливий подвійний дзвіночок «Заплющіть очі!»
+            this.playTone(783.99, 0.22, 'sine', 0.17, 0);
+            this.playTone(1046.50, 0.36, 'sine', 0.17, 0.14);
+            break;
+          case 'rest':
+            this.playTone(329.63, 0.30, 'sine', 0.11, 0);
+            this.playTone(392.00, 0.38, 'sine', 0.11, 0.09);
+            break;
+          case 'exercise_done':
+            this.playTone(523.25, 0.18, 'sine', 0.13, 0);
+            this.playTone(659.25, 0.18, 'sine', 0.13, 0.11);
+            this.playTone(783.99, 0.32, 'sine', 0.14, 0.22);
+            break;
+          case 'workout_complete':
+            this.playTone(523.25, 0.22, 'sine', 0.14, 0);
+            this.playTone(659.25, 0.22, 'sine', 0.14, 0.12);
+            this.playTone(783.99, 0.22, 'sine', 0.14, 0.24);
+            this.playTone(1046.50, 0.50, 'sine', 0.16, 0.38);
+            break;
+        }
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* Wake Lock API з безпечним fallback */
+    let wakeLockSentinel = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLockSentinel) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          els.wakeLockBadge.classList.remove('hidden');
+          els.wakeLockBadge.classList.add('inline-flex');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            els.wakeLockBadge.classList.add('hidden');
+            els.wakeLockBadge.classList.remove('inline-flex');
+          });
+        }
+      } catch (e) {}
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.isRunning) {
+        requestWakeLock();
+      }
+    });
+
+    /* =========================================================================
+       4. СТАН ДОДАТКУ, LOCALSTORAGE (ВІДЕО + ТЕСТ) ТА ПОСИЛАННЯ НА DOM
+       ========================================================================= */
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 96; // ~603.19
+    const STORAGE_KEY_HEEL = 'ballet_heel_rise_results_v1';
+    const STORAGE_KEY_CUSTOM_VIDEOS = 'ballet_custom_videos_v1';
+
+    function getTodayIndex() {
+      const jsDay = new Date().getDay();
+      return jsDay === 0 ? 6 : jsDay - 1;
+    }
+
+    const state = {
+      activeTab: 'plan', // 'plan' | 'morning' | 'barre' | 'evening'
+      todayIndex: getTodayIndex(),
+      selectedDayIndex: getTodayIndex(),
+      isTestMode: false,
+      activeExercises: [],
+      exIndex: 0,
+      setIndex: 0,
+      repIndex: 0,
+      phaseIndex: 0,
+      isRest: false,
+      isRunning: false,
+      phaseTotalMs: 0,
+      phaseRemainingMs: 0,
+      lastBreathPhase: null,
+      lastTickTime: 0,
+      totalWorkoutElapsedMs: 0,
+      intervalId: null,
+      modalExercise: null
+    };
+
+    const els = {
+      brandLogoBox: document.getElementById('brandLogoBox'),
+      mainTabsContainer: document.getElementById('mainTabsContainer'),
+      wakeLockBadge: document.getElementById('wakeLockBadge'),
+      daySelectorSection: document.getElementById('daySelectorSection'),
+      daySelector: document.getElementById('daySelector'),
+      overviewSection: document.getElementById('overviewSection'),
+      timerSection: document.getElementById('timerSection'),
+      completeSection: document.getElementById('completeSection'),
+
+      barreSafetyBanner: document.getElementById('barreSafetyBanner'),
+      overviewBadge: document.getElementById('overviewBadge'),
+      overviewDurationBadge: document.getElementById('overviewDurationBadge'),
+      overviewTitle: document.getElementById('overviewTitle'),
+      overviewSubtitle: document.getElementById('overviewSubtitle'),
+      btnStartWorkout: document.getElementById('btnStartWorkout'),
+      equipmentContainer: document.getElementById('equipmentContainer'),
+      equipmentList: document.getElementById('equipmentList'),
+      exerciseListContainer: document.getElementById('exerciseListContainer'),
+      restDayCard: document.getElementById('restDayCard'),
+      btnStartHeelTest: document.getElementById('btnStartHeelTest'),
+      btnHeelTestVideo: document.getElementById('btnHeelTestVideo'),
+
+      inputRightLeg: document.getElementById('inputRightLeg'),
+      inputLeftLeg: document.getElementById('inputLeftLeg'),
+      btnSaveHeelResult: document.getElementById('btnSaveHeelResult'),
+      heelSaveStatus: document.getElementById('heelSaveStatus'),
+      heelHistoryContainer: document.getElementById('heelHistoryContainer'),
+      heelHistoryList: document.getElementById('heelHistoryList'),
+
+      safetyPanel: document.getElementById('safetyPanel'),
+      btnSafetyToggle: document.getElementById('btnSafetyToggle'),
+      btnSafetyClose: document.getElementById('btnSafetyClose'),
+      btnSoundToggle: document.getElementById('btnSoundToggle'),
+      soundIconOn: document.getElementById('soundIconOn'),
+      soundIconOff: document.getElementById('soundIconOff'),
+      soundLabel: document.getElementById('soundLabel'),
+
+      btnBackToOverview: document.getElementById('btnBackToOverview'),
+      overallExerciseCounter: document.getElementById('overallExerciseCounter'),
+      overallProgressBar: document.getElementById('overallProgressBar'),
+      sideBadge: document.getElementById('sideBadge'),
+      setRepBadge: document.getElementById('setRepBadge'),
+      activeExerciseTitle: document.getElementById('activeExerciseTitle'),
+      btnActiveVideo: document.getElementById('btnActiveVideo'),
+      activeVideoAuthor: document.getElementById('activeVideoAuthor'),
+      phaseBadge: document.getElementById('phaseBadge'),
+      breathHalo: document.getElementById('breathHalo'),
+      progressRing: document.getElementById('progressRing'),
+      timerDisplay: document.getElementById('timerDisplay'),
+      timerSubtext: document.getElementById('timerSubtext'),
+      skipRestContainer: document.getElementById('skipRestContainer'),
+      btnSkipRest: document.getElementById('btnSkipRest'),
+      btnPrevEx: document.getElementById('btnPrevEx'),
+      btnPlayPause: document.getElementById('btnPlayPause'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      playPauseText: document.getElementById('playPauseText'),
+      btnNextEx: document.getElementById('btnNextEx'),
+      btnResetEx: document.getElementById('btnResetEx'),
+      techniqueCard: document.getElementById('techniqueCard'),
+      techniqueHeader: document.getElementById('techniqueHeader'),
+      activeTechniqueText: document.getElementById('activeTechniqueText'),
+
+      completeTitle: document.getElementById('completeTitle'),
+      completeSubtitle: document.getElementById('completeSubtitle'),
+      completeDuration: document.getElementById('completeDuration'),
+      completeHintText: document.getElementById('completeHintText'),
+      btnCompleteBack: document.getElementById('btnCompleteBack'),
+      btnCompleteRepeat: document.getElementById('btnCompleteRepeat'),
+
+      /* Елементи модального вікна відео */
+      videoModal: document.getElementById('videoModal'),
+      videoModalTitle: document.getElementById('videoModalTitle'),
+      videoModalAuthor: document.getElementById('videoModalAuthor'),
+      videoCustomBadge: document.getElementById('videoCustomBadge'),
+      videoModalIframe: document.getElementById('videoModalIframe'),
+      videoModalTechnique: document.getElementById('videoModalTechnique'),
+      btnOpenYouTubeExternal: document.getElementById('btnOpenYouTubeExternal'),
+      btnCloseVideoModal: document.getElementById('btnCloseVideoModal'),
+      btnToggleCustomVideo: document.getElementById('btnToggleCustomVideo'),
+      customVideoChevron: document.getElementById('customVideoChevron'),
+      customVideoForm: document.getElementById('customVideoForm'),
+      inputCustomVideoUrl: document.getElementById('inputCustomVideoUrl'),
+      btnSaveCustomVideo: document.getElementById('btnSaveCustomVideo'),
+      btnResetCustomVideo: document.getElementById('btnResetCustomVideo'),
+      customVideoStatus: document.getElementById('customVideoStatus')
+    };
+
+    /* Робота з власними YouTube-посиланнями у localStorage */
+    function loadCustomVideos() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_VIDEOS);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCustomVideoMap(map) {
+      try {
+        localStorage.setItem(STORAGE_KEY_CUSTOM_VIDEOS, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getEffectiveVideo(ex) {
+      const customMap = loadCustomVideos();
+      const customId = ex.id ? customMap[ex.id] : null;
+      if (customId) {
+        return {
+          videoId: customId,
+          author: 'Власне відео (збережено)',
+          isCustom: true
+        };
+      }
+      return {
+        videoId: ex.videoId,
+        author: ex.author || 'YouTube',
+        isCustom: false
+      };
+    }
+
+    /* Парсер YouTube URL: підтримує watch?v=, youtu.be/, shorts/, embed/ та 11-символьний ID */
+    function parseYouTubeId(input) {
+      if (!input) return null;
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+
+      try {
+        const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
+        const host = url.hostname.replace(/^www\./, '').replace(/^m\./, '');
+        if (host === 'youtu.be') {
+          const seg = url.pathname.split('/').filter(Boolean)[0];
+          if (seg && /^[a-zA-Z0-9_-]{11}$/.test(seg)) return seg;
+        }
+        if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+          const v = url.searchParams.get('v');
+          if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+          const parts = url.pathname.split('/').filter(Boolean);
+          if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && parts[1]) {
+            if (/^[a-zA-Z0-9_-]{11}$/.test(parts[1])) return parts[1];
+          }
+        }
+      } catch (e) {}
+
+      // Запасний regex-пошук
+      const match = trimmed.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+      return match ? match[1] : null;
+    }
+
+    /* =========================================================================
+       5. МОДАЛЬНЕ ВІКНО ВІДЕО-ПРИКЛАДІВ
+       ========================================================================= */
+    function openVideoModal(ex) {
+      if (!ex) return;
+      // Автоматично ставимо таймер на паузу, якщо він запущений
+      if (state.isRunning) {
+        stopTimer();
+        updateTimerUI();
+      }
+      state.modalExercise = ex;
+
+      // Скидаємо стан форми заміни відео
+      els.customVideoForm.classList.add('hidden');
+      els.customVideoChevron.classList.remove('rotate-90');
+      els.customVideoStatus.classList.add('hidden');
+      els.inputCustomVideoUrl.value = '';
+
+      updateVideoModalContent();
+      els.videoModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function updateVideoModalContent() {
+      const ex = state.modalExercise;
+      if (!ex) return;
+      const info = getEffectiveVideo(ex);
+
+      els.videoModalTitle.textContent = ex.title;
+      els.videoModalAuthor.textContent = info.author;
+      els.videoCustomBadge.classList.toggle('hidden', !info.isCustom);
+      els.videoModalTechnique.textContent = ex.technique || '';
+
+      els.videoModalIframe.src = `https://www.youtube-nocookie.com/embed/${info.videoId}?rel=0`;
+      els.btnOpenYouTubeExternal.href = `https://www.youtube.com/watch?v=${info.videoId}`;
+    }
+
+    function closeVideoModal() {
+      // Очищаємо src, щоб миттєво зупинити відтворення та звук
+      els.videoModalIframe.src = '';
+      els.videoModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      state.modalExercise = null;
+    }
+
+    /* =========================================================================
+       6. РЕНДЕРИНГ ВКЛАДОК ТА ОГЛЯДУ
+       ========================================================================= */
+    function getPhaseStyle(phaseType) {
+      const theme = TAB_THEMES[state.activeTab];
+      const map = {
+        active:      { badge: `${theme.logoBg} text-white`, ring: theme.ringPrimary },
+        hold:        { badge: 'bg-teal-600 text-white',     ring: '#0d9488' },
+        eccentric:   { badge: 'bg-amber-500 text-white',    ring: '#f59e0b' },
+        rest_phase:  { badge: 'bg-slate-500 text-white',    ring: '#64748b' },
+        eyes_closed: { badge: 'bg-indigo-600 text-white',   ring: '#4f46e5' },
+        inhale:      { badge: 'bg-sky-600 text-white',      ring: '#0284c7' },
+        exhale:      { badge: 'bg-indigo-500 text-white',   ring: '#6366f1' },
+        rest:        { badge: 'bg-emerald-600 text-white',  ring: '#059669' },
+        ready:       { badge: 'bg-slate-800 text-white',    ring: theme.ringPrimary }
+      };
+      return map[phaseType] || map.active;
+    }
+
+    function applyThemeColors() {
+      const theme = TAB_THEMES[state.activeTab];
+      els.brandLogoBox.className = `w-9 h-9 rounded-xl ${theme.logoBg} text-white flex items-center justify-center shadow-sm shrink-0 transition-colors duration-300`;
+      els.btnStartWorkout.className = `w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl ${theme.primaryBtn} active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md transition`;
+      els.btnPlayPause.className = `col-span-2 flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl ${theme.primaryBtn} text-white font-bold text-base shadow-md active:scale-[0.98] transition`;
+      els.overallProgressBar.className = `h-full ${theme.progressBar} rounded-full transition-all duration-300`;
+      els.techniqueCard.className = `rounded-3xl p-5 border space-y-1.5 ${theme.techCard}`;
+      els.techniqueHeader.className = `flex items-center gap-2 font-bold text-xs sm:text-sm uppercase tracking-wider ${theme.techHeader}`;
+    }
+
+    function renderMainTabs() {
+      els.mainTabsContainer.innerHTML = '';
+      const order = ['plan', 'morning', 'barre', 'evening'];
+      order.forEach(tabId => {
+        const t = TAB_THEMES[tabId];
+        const isSelected = state.activeTab === tabId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 px-2 rounded-xl text-xs font-bold transition ${
+          isSelected ? t.activeTab : 'text-slate-600 hover:bg-white/70'
+        }`;
+        btn.innerHTML = `
+          <span>${t.label}</span>
+          <span class="text-[10px] font-semibold ${isSelected ? 'opacity-85' : 'text-slate-400'}">(${t.sub})</span>
+        `;
+        btn.addEventListener('click', () => {
+          stopTimer();
+          state.activeTab = tabId;
+          state.isTestMode = false;
+          showSection('overview');
+          renderAllOverview();
+        });
+        els.mainTabsContainer.appendChild(btn);
+      });
+    }
+
+    function renderDayTabs() {
+      const showDays = state.activeTab === 'plan';
+      els.daySelectorSection.classList.toggle('hidden', !showDays);
+      if (!showDays) return;
+
+      els.daySelector.innerHTML = '';
+      SEVEN_DAY_PLAN.forEach((day, idx) => {
+        const isSelected = idx === state.selectedDayIndex;
+        const isToday = idx === state.todayIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `relative flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs sm:text-sm font-bold transition ${
+          isSelected ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+        }`;
+        btn.innerHTML = `
+          <span>${day.short}</span>
+          ${isToday ? `<span class="mt-0.5 w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-blue-200' : 'bg-blue-500'}"></span>` : '<span class="mt-0.5 w-1.5 h-1.5"></span>'}
+        `;
+        btn.addEventListener('click', () => {
+          stopTimer();
+          state.selectedDayIndex = idx;
+          state.isTestMode = false;
+          showSection('overview');
+          renderDayTabs();
+          renderOverviewContent();
+        });
+        els.daySelector.appendChild(btn);
+      });
+    }
+
+    function getCurrentWorkoutData() {
+      if (state.activeTab === 'plan') {
+        const day = SEVEN_DAY_PLAN[state.selectedDayIndex];
+        return {
+          title: day.name,
+          badge: state.selectedDayIndex === state.todayIndex ? 'Сьогодні' : '7-денний план',
+          durationLabel: day.isRestDay ? 'День відновлення' : '~15 хв',
+          subtitle: day.focus,
+          equipment: day.equipment,
+          isRestDay: !!day.isRestDay,
+          exercises: day.exercises
+        };
+      }
+      if (state.activeTab === 'morning') return MORNING_WORKOUT;
+      if (state.activeTab === 'barre') return BARRE_WORKOUT;
+      return EVENING_WORKOUT;
+    }
+
+    function renderOverviewContent() {
+      const theme = TAB_THEMES[state.activeTab];
+      const data = getCurrentWorkoutData();
+
+      els.barreSafetyBanner.classList.toggle('hidden', state.activeTab !== 'barre');
+
+      els.overviewTitle.textContent = data.title;
+      els.overviewSubtitle.textContent = data.subtitle;
+      els.overviewDurationBadge.textContent = data.durationLabel;
+      els.overviewBadge.textContent = data.badge;
+      els.overviewBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold border ${theme.badge}`;
+
+      if (data.isRestDay) {
+        els.btnStartWorkout.classList.add('hidden');
+        els.equipmentContainer.classList.add('hidden');
+        els.exerciseListContainer.classList.add('hidden');
+        els.restDayCard.classList.remove('hidden');
+        renderHeelRiseHistory();
+        return;
+      }
+
+      els.btnStartWorkout.classList.remove('hidden');
+      els.exerciseListContainer.classList.remove('hidden');
+      els.restDayCard.classList.add('hidden');
+
+      // Інвентар
+      if (data.equipment && data.equipment.length > 0) {
+        els.equipmentContainer.classList.remove('hidden');
+        els.equipmentList.innerHTML = '';
+        data.equipment.forEach(item => {
+          const pill = document.createElement('span');
+          pill.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium';
+          pill.textContent = item;
+          els.equipmentList.appendChild(pill);
+        });
+      } else {
+        els.equipmentContainer.classList.add('hidden');
+      }
+
+      // Список вправ із кнопкою «▶ Відео-приклад»
+      els.exerciseListContainer.innerHTML = '';
+      data.exercises.forEach((ex, idx) => {
+        const videoInfo = getEffectiveVideo(ex);
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 hover:border-slate-300 transition space-y-3';
+
+        let modeLabel = 'Таймер';
+        let modeClass = 'bg-slate-100 text-slate-700';
+        if (ex.mode === 'tempo') {
+          modeLabel = 'Темп';
+          modeClass = 'bg-blue-50 text-blue-700';
+        } else if (ex.mode === 'breathing') {
+          modeLabel = 'Дихання';
+          modeClass = 'bg-indigo-50 text-indigo-700';
+        }
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3.5 cursor-pointer group exercise-start-trigger">
+            <div class="w-8 h-8 rounded-xl bg-slate-100 group-hover:${theme.logoBg} group-hover:text-white text-slate-600 font-bold text-sm flex items-center justify-center shrink-0 transition mt-0.5">
+              ${idx + 1}
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug group-hover:text-blue-700 transition">${ex.title}</h3>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2 py-0.5 rounded-md font-semibold ${modeClass}">${modeLabel}</span>
+                <span class="text-slate-500 font-medium">${ex.summary}</span>
+              </div>
+              <p class="text-xs text-slate-500 pt-0.5 leading-relaxed">${ex.technique}</p>
+            </div>
+            <div class="shrink-0 self-center text-slate-300 group-hover:text-slate-600 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="pl-11 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" class="btn-card-video inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50/80 hover:bg-blue-100 text-blue-700 border border-blue-200/60 text-xs font-bold active:scale-[0.98] transition max-w-full">
+              <span class="shrink-0">▶ Відео-приклад</span>
+              <span class="text-slate-500 font-medium truncate">· ${videoInfo.author}</span>
+            </button>
+          </div>
+        `;
+
+        card.querySelector('.exercise-start-trigger').addEventListener('click', () => {
+          sound.init();
+          startWorkoutSession(data.exercises, idx, false);
+        });
+
+        card.querySelector('.btn-card-video').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openVideoModal(ex);
+        });
+
+        els.exerciseListContainer.appendChild(card);
+      });
+    }
+
+    function renderAllOverview() {
+      applyThemeColors();
+      renderMainTabs();
+      renderDayTabs();
+      renderOverviewContent();
+    }
+
+    function showSection(name) {
+      els.overviewSection.classList.toggle('hidden', name !== 'overview');
+      els.timerSection.classList.toggle('hidden', name !== 'timer');
+      els.completeSection.classList.toggle('hidden', name !== 'complete');
+      if (name !== 'overview') {
+        els.daySelectorSection.classList.add('hidden');
+      } else {
+        els.daySelectorSection.classList.toggle('hidden', state.activeTab !== 'plan');
+      }
+    }
+
+    /* =========================================================================
+       7. ЗБЕРЕЖЕННЯ РЕЗУЛЬТАТІВ ТЕСТУ 25 ПІДЙОМІВ (localStorage)
+       ========================================================================= */
+    function loadHeelResults() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_HEEL);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHeelResult(rightVal, leftVal) {
+      const list = loadHeelResults();
+      const todayStr = new Date().toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      list.unshift({ date: todayStr, right: rightVal, left: leftVal });
+      const trimmed = list.slice(0, 5);
+      try {
+        localStorage.setItem(STORAGE_KEY_HEEL, JSON.stringify(trimmed));
+      } catch (e) {}
+      return trimmed;
+    }
+
+    function renderHeelRiseHistory() {
+      const list = loadHeelResults();
+      if (!list.length) {
+        els.heelHistoryContainer.classList.add('hidden');
+        return;
+      }
+      els.heelHistoryContainer.classList.remove('hidden');
+      els.heelHistoryList.innerHTML = '';
+      list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between text-xs bg-white/90 px-3 py-2 rounded-xl border border-blue-100';
+        row.innerHTML = `
+          <span class="font-semibold text-slate-500">${item.date}</span>
+          <span class="font-bold text-slate-800">Права: <span class="text-blue-600">${item.right}</span> · Ліва: <span class="text-blue-600">${item.left}</span></span>
+        `;
+        els.heelHistoryList.appendChild(row);
+      });
+    }
+
+    /* =========================================================================
+       8. ДВИГУН ТАЙМЕРА (ТЕМП + ІНТЕРВАЛ + ДИХАННЯ)
+       ========================================================================= */
+    function startWorkoutSession(exercises, startIndex = 0, isTest = false) {
+      stopTimer();
+      state.isTestMode = isTest;
+      state.activeExercises = exercises;
+      state.exIndex = startIndex;
+      state.totalWorkoutElapsedMs = 0;
+      loadExercise(startIndex, false);
+      showSection('timer');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function loadExercise(index, autoStart = false) {
+      stopTimer();
+      state.exIndex = index;
+      state.setIndex = 0;
+      state.repIndex = 0;
+      state.phaseIndex = 0;
+      state.isRest = false;
+      state.lastBreathPhase = null;
+
+      setupCurrentPhase(false);
+      updateTimerUI();
+
+      if (autoStart) startTimer();
+    }
+
+    function setupCurrentPhase(playSoundCue = true) {
+      const ex = state.activeExercises[state.exIndex];
+      if (!ex) return;
+
+      if (state.isRest) {
+        state.phaseTotalMs = (ex.restBetweenSets || 8) * 1000;
+        state.phaseRemainingMs = state.phaseTotalMs;
+        if (playSoundCue) sound.playPhase('rest');
+        return;
+      }
+
+      if (ex.mode === 'timed' || ex.mode === 'breathing') {
+        state.phaseTotalMs = ex.duration * 1000;
+        state.phaseRemainingMs = state.phaseTotalMs;
+        state.lastBreathPhase = ex.mode === 'breathing' ? 'inhale' : null;
+        if (playSoundCue) {
+          sound.playPhase(ex.mode === 'breathing' ? 'inhale' : (ex.phaseType || 'active'));
+        }
+      } else {
+        const phase = ex.phases[state.phaseIndex];
+        state.phaseTotalMs = phase.duration * 1000;
+        state.phaseRemainingMs = state.phaseTotalMs;
+        if (playSoundCue) sound.playPhase(phase.type);
+      }
+    }
+
+    function startTimer() {
+      if (state.isRunning) return;
+      sound.init();
+      requestWakeLock();
+
+      if (Math.abs(state.phaseRemainingMs - state.phaseTotalMs) < 60) {
+        const ex = state.activeExercises[state.exIndex];
+        if (state.isRest) {
+          sound.playPhase('rest');
+        } else if (ex.mode === 'breathing') {
+          state.lastBreathPhase = 'inhale';
+          sound.playPhase('inhale');
+        } else if (ex.mode === 'timed') {
+          sound.playPhase(ex.phaseType || 'active');
+        } else {
+          sound.playPhase(ex.phases[state.phaseIndex].type);
+        }
+      }
+
+      state.isRunning = true;
+      state.lastTickTime = performance.now();
+      updatePlayPauseButton();
+      state.intervalId = setInterval(tick, 50);
+    }
+
+    function stopTimer() {
+      state.isRunning = false;
+      if (state.intervalId !== null) {
+        clearInterval(state.intervalId);
+        state.intervalId = null;
+      }
+      releaseWakeLock();
+      updatePlayPauseButton();
+    }
+
+    function tick() {
+      if (!state.isRunning) return;
+      const now = performance.now();
+      const delta = now - state.lastTickTime;
+      state.lastTickTime = now;
+
+      state.totalWorkoutElapsedMs += delta;
+      state.phaseRemainingMs -= delta;
+
+      const ex = state.activeExercises[state.exIndex];
+      if (!state.isRest && ex && ex.mode === 'breathing' && state.phaseRemainingMs > 0) {
+        const elapsedSec = (state.phaseTotalMs - state.phaseRemainingMs) / 1000;
+        const cycleLen = ex.inhaleSec + ex.exhaleSec;
+        const pos = elapsedSec % cycleLen;
+        const currentBreath = pos < ex.inhaleSec ? 'inhale' : 'exhale';
+        if (currentBreath !== state.lastBreathPhase) {
+          state.lastBreathPhase = currentBreath;
+          sound.playPhase(currentBreath);
+        }
+      }
+
+      if (state.phaseRemainingMs <= 0) {
+        advanceStep();
+      }
+
+      updateTimerUI();
+    }
+
+    function advanceStep() {
+      const ex = state.activeExercises[state.exIndex];
+      const totalSets = ex.sides ? ex.sides.length : 1;
+
+      if (state.isRest) {
+        state.isRest = false;
+        state.repIndex = 0;
+        state.phaseIndex = 0;
+        setupCurrentPhase(true);
+        return;
+      }
+
+      if (ex.mode === 'timed' || ex.mode === 'breathing') {
+        if (state.setIndex + 1 < totalSets) {
+          state.setIndex++;
+          state.isRest = ex.restBetweenSets > 0;
+          setupCurrentPhase(true);
+        } else {
+          finishCurrentExercise();
+        }
+        return;
+      }
+
+      if (state.phaseIndex + 1 < ex.phases.length) {
+        state.phaseIndex++;
+        setupCurrentPhase(true);
+      } else if (state.repIndex + 1 < ex.reps) {
+        state.repIndex++;
+        state.phaseIndex = 0;
+        setupCurrentPhase(true);
+      } else if (state.setIndex + 1 < totalSets) {
+        state.setIndex++;
+        state.repIndex = 0;
+        state.phaseIndex = 0;
+        state.isRest = ex.restBetweenSets > 0;
+        setupCurrentPhase(true);
+      } else {
+        finishCurrentExercise();
+      }
+    }
+
+    function finishCurrentExercise() {
+      if (state.exIndex + 1 < state.activeExercises.length) {
+        sound.playPhase('exercise_done');
+        loadExercise(state.exIndex + 1, false);
+      } else {
+        stopTimer();
+        sound.playPhase('workout_complete');
+        showCompleteScreen();
+      }
+    }
+
+    function skipRest() {
+      if (!state.isRest) return;
+      state.isRest = false;
+      state.repIndex = 0;
+      state.phaseIndex = 0;
+      setupCurrentPhase(true);
+      updateTimerUI();
+    }
+
+    function formatTime(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      if (totalSec >= 60) {
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${totalSec}`;
+    }
+
+    function formatElapsed(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updatePlayPauseButton() {
+      els.playIcon.classList.toggle('hidden', state.isRunning);
+      els.pauseIcon.classList.toggle('hidden', !state.isRunning);
+      els.playPauseText.textContent = state.isRunning ? 'Пауза' : 'Старт';
+    }
+
+    function updateTimerUI() {
+      const ex = state.activeExercises[state.exIndex];
+      if (!ex) return;
+
+      const totalEx = state.activeExercises.length;
+      const totalSets = ex.sides ? ex.sides.length : 1;
+      const videoInfo = getEffectiveVideo(ex);
+
+      els.overallExerciseCounter.textContent = state.isTestMode
+        ? 'Тест IADMS'
+        : `Вправа ${state.exIndex + 1} з ${totalEx}`;
+      const overallPct = ((state.exIndex + (state.setIndex / totalSets)) / totalEx) * 100;
+      els.overallProgressBar.style.width = `${Math.min(100, Math.max(4, overallPct))}%`;
+
+      els.activeExerciseTitle.textContent = ex.title;
+      els.activeTechniqueText.textContent = ex.technique;
+      els.activeVideoAuthor.textContent = `· ${videoInfo.author}`;
+
+      // Сторона
+      const currentSide = ex.sides && ex.sides[state.setIndex] ? ex.sides[state.setIndex] : '';
+      if (currentSide) {
+        els.sideBadge.textContent = state.isRest ? `Далі: ${currentSide}` : currentSide;
+        els.sideBadge.classList.remove('hidden');
+      } else {
+        els.sideBadge.classList.add('hidden');
+      }
+
+      // Лічильник підходів / повторень
+      if (ex.mode === 'tempo') {
+        els.setRepBadge.textContent = `Підхід ${state.setIndex + 1} / ${totalSets} · Повт. ${state.repIndex + 1} / ${ex.reps}`;
+      } else {
+        els.setRepBadge.textContent = totalSets > 1
+          ? `Сторона ${state.setIndex + 1} / ${totalSets}`
+          : ex.summary;
+      }
+
+      let phaseLabel = 'ГОТОВІ ПОЧАТИ';
+      let styleKey = 'ready';
+      let subtext = '';
+
+      if (state.isRest) {
+        phaseLabel = 'ВІДПОЧИНОК / ЗМІНА СТОРОНИ';
+        styleKey = 'rest';
+        subtext = 'Приготуйтеся...';
+        els.breathHalo.classList.add('hidden');
+      } else if (ex.mode === 'breathing') {
+        els.breathHalo.classList.remove('hidden');
+        const elapsedSec = Math.max(0, (state.phaseTotalMs - state.phaseRemainingMs) / 1000);
+        const cycleLen = ex.inhaleSec + ex.exhaleSec;
+        const pos = elapsedSec % cycleLen;
+        if (pos < ex.inhaleSec) {
+          const secLeft = Math.ceil(ex.inhaleSec - pos);
+          const progress = pos / ex.inhaleSec;
+          const scale = 0.72 + progress * 0.45;
+          els.breathHalo.style.transform = `scale(${scale.toFixed(3)})`;
+          els.breathHalo.className = 'breath-halo absolute w-40 h-40 rounded-full bg-sky-200/60 pointer-events-none';
+          phaseLabel = `ВДИХ (${secLeft} с)`;
+          styleKey = 'inhale';
+          subtext = `Вдих ${ex.inhaleSec}с · Видих ${ex.exhaleSec}с`;
+        } else {
+          const exhalePos = pos - ex.inhaleSec;
+          const secLeft = Math.ceil(ex.exhaleSec - exhalePos);
+          const progress = exhalePos / ex.exhaleSec;
+          const scale = 1.17 - progress * 0.45;
+          els.breathHalo.style.transform = `scale(${scale.toFixed(3)})`;
+          els.breathHalo.className = 'breath-halo absolute w-40 h-40 rounded-full bg-indigo-200/60 pointer-events-none';
+          phaseLabel = `ВИДИХ (${secLeft} с)`;
+          styleKey = 'exhale';
+          subtext = `Вдих ${ex.inhaleSec}с · Видих ${ex.exhaleSec}с`;
+        }
+      } else if (ex.mode === 'timed') {
+        els.breathHalo.classList.add('hidden');
+        phaseLabel = ex.phaseLabel || 'ВИКОНАННЯ';
+        styleKey = ex.phaseType || 'active';
+        subtext = 'залишилось';
+      } else {
+        els.breathHalo.classList.add('hidden');
+        const p = ex.phases[state.phaseIndex];
+        phaseLabel = p.label;
+        styleKey = p.type;
+        subtext = 'секунд у фазі';
+      }
+
+      const style = getPhaseStyle(styleKey);
+      els.phaseBadge.textContent = phaseLabel;
+      els.phaseBadge.className = `px-5 py-2 rounded-2xl text-sm sm:text-base font-extrabold uppercase tracking-wider shadow-sm transition-colors duration-200 ${style.badge}`;
+
+      const fraction = state.phaseTotalMs > 0 ? Math.max(0, state.phaseRemainingMs / state.phaseTotalMs) : 0;
+      const offset = RING_CIRCUMFERENCE * (1 - fraction);
+      els.progressRing.style.strokeDasharray = RING_CIRCUMFERENCE;
+      els.progressRing.style.strokeDashoffset = offset;
+      els.progressRing.style.stroke = style.ring;
+
+      els.timerDisplay.textContent = formatTime(state.phaseRemainingMs);
+      if (!state.isRunning) {
+        els.timerSubtext.textContent = Math.abs(state.phaseRemainingMs - state.phaseTotalMs) < 60
+          ? 'Натисніть Старт'
+          : 'На паузі';
+      } else {
+        els.timerSubtext.textContent = subtext;
+      }
+
+      els.skipRestContainer.classList.toggle('hidden', !state.isRest);
+
+      els.btnPrevEx.disabled = state.exIndex === 0;
+      els.btnPrevEx.classList.toggle('opacity-40', state.exIndex === 0);
+      els.btnPrevEx.classList.toggle('pointer-events-none', state.exIndex === 0);
+    }
+
+    function showCompleteScreen() {
+      const theme = TAB_THEMES[state.activeTab];
+      const data = getCurrentWorkoutData();
+
+      els.completeTitle.textContent = state.isTestMode
+        ? 'Тест 25 підйомів завершено!'
+        : 'Тренування завершено!';
+      els.completeSubtitle.textContent = state.isTestMode
+        ? 'Поверніться на екран Неділі, щоб записати кількість чистих підйомів для правої та лівої ноги.'
+        : `Комплекс «${data.title}» успішно виконано.`;
+      els.completeDuration.textContent = formatElapsed(state.totalWorkoutElapsedMs);
+      els.completeHintText.textContent = state.isTestMode
+        ? 'Клінічний орієнтир IADMS — 20–25 чистих підйомів без тремтіння. Повторюйте тест раз на 3–4 тижні.'
+        : theme.completeHint;
+
+      showSection('complete');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       9. ОБРОБНИКИ ПОДІЙ
+       ========================================================================= */
+    els.btnSafetyToggle.addEventListener('click', () => els.safetyPanel.classList.toggle('hidden'));
+    els.btnSafetyClose.addEventListener('click', () => els.safetyPanel.classList.add('hidden'));
+
+    els.btnSoundToggle.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      els.soundIconOn.classList.toggle('hidden', !sound.enabled);
+      els.soundIconOff.classList.toggle('hidden', sound.enabled);
+      els.soundLabel.textContent = sound.enabled ? 'Звук' : 'Тиша';
+      els.btnSoundToggle.className = sound.enabled
+        ? 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 active:scale-95 transition border border-blue-200/60'
+        : 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95 transition border border-slate-200/60';
+      if (sound.enabled) sound.playPhase('active');
+    });
+
+    els.btnStartWorkout.addEventListener('click', () => {
+      sound.init();
+      const data = getCurrentWorkoutData();
+      if (data.exercises && data.exercises.length > 0) {
+        startWorkoutSession(data.exercises, 0, false);
+      }
+    });
+
+    els.btnStartHeelTest.addEventListener('click', () => {
+      sound.init();
+      startWorkoutSession(HEEL_RISE_TEST.exercises, 0, true);
+    });
+
+    els.btnHeelTestVideo.addEventListener('click', () => {
+      openVideoModal(HEEL_RISE_TEST.exercises[0]);
+    });
+
+    els.btnActiveVideo.addEventListener('click', () => {
+      const ex = state.activeExercises[state.exIndex];
+      if (ex) openVideoModal(ex);
+    });
+
+    els.btnSaveHeelResult.addEventListener('click', () => {
+      const r = parseInt(els.inputRightLeg.value, 10);
+      const l = parseInt(els.inputLeftLeg.value, 10);
+      if (isNaN(r) || isNaN(l) || r < 0 || l < 0) {
+        els.heelSaveStatus.textContent = 'Введіть кількість повторень для обох ніг (наприклад, 18 і 17).';
+        els.heelSaveStatus.className = 'text-xs font-semibold text-amber-700';
+        els.heelSaveStatus.classList.remove('hidden');
+        return;
+      }
+      saveHeelResult(r, l);
+      els.inputRightLeg.value = '';
+      els.inputLeftLeg.value = '';
+      els.heelSaveStatus.textContent = '✓ Результат збережено! Порівняйте через 3–4 тижні.';
+      els.heelSaveStatus.className = 'text-xs font-semibold text-emerald-700';
+      els.heelSaveStatus.classList.remove('hidden');
+      renderHeelRiseHistory();
+    });
+
+    els.btnBackToOverview.addEventListener('click', () => {
+      stopTimer();
+      showSection('overview');
+      renderOverviewContent();
+    });
+
+    els.btnPlayPause.addEventListener('click', () => {
+      if (state.isRunning) {
+        stopTimer();
+      } else {
+        startTimer();
+      }
+      updateTimerUI();
+    });
+
+    els.btnPrevEx.addEventListener('click', () => {
+      if (state.exIndex > 0) loadExercise(state.exIndex - 1, false);
+    });
+
+    els.btnNextEx.addEventListener('click', () => {
+      if (state.exIndex + 1 < state.activeExercises.length) {
+        loadExercise(state.exIndex + 1, false);
+      } else {
+        stopTimer();
+        sound.playPhase('workout_complete');
+        showCompleteScreen();
+      }
+    });
+
+    els.btnResetEx.addEventListener('click', () => loadExercise(state.exIndex, false));
+    els.btnSkipRest.addEventListener('click', () => skipRest());
+
+    els.btnCompleteBack.addEventListener('click', () => {
+      showSection('overview');
+      renderOverviewContent();
+    });
+    els.btnCompleteRepeat.addEventListener('click', () => {
+      startWorkoutSession(state.activeExercises, 0, state.isTestMode);
+    });
+
+    /* Події модального вікна відео */
+    els.btnCloseVideoModal.addEventListener('click', closeVideoModal);
+    els.videoModal.addEventListener('click', (e) => {
+      if (e.target === els.videoModal) closeVideoModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !els.videoModal.classList.contains('hidden')) {
+        closeVideoModal();
+      }
+    });
+
+    els.btnToggleCustomVideo.addEventListener('click', () => {
+      const isHidden = els.customVideoForm.classList.toggle('hidden');
+      els.customVideoChevron.classList.toggle('rotate-90', !isHidden);
+    });
+
+    els.btnSaveCustomVideo.addEventListener('click', () => {
+      const ex = state.modalExercise;
+      if (!ex || !ex.id) return;
+      const parsedId = parseYouTubeId(els.inputCustomVideoUrl.value);
+      if (!parsedId) {
+        els.customVideoStatus.textContent = 'Не вдалося розпізнати YouTube-посилання. Перевірте формат (watch?v=, youtu.be/ або shorts/).';
+        els.customVideoStatus.className = 'text-xs font-semibold text-amber-700';
+        els.customVideoStatus.classList.remove('hidden');
+        return;
+      }
+      const map = loadCustomVideos();
+      map[ex.id] = parsedId;
+      saveCustomVideoMap(map);
+
+      els.customVideoStatus.textContent = '✓ Власне відео збережено для цієї вправи!';
+      els.customVideoStatus.className = 'text-xs font-semibold text-emerald-700';
+      els.customVideoStatus.classList.remove('hidden');
+      els.inputCustomVideoUrl.value = '';
+
+      updateVideoModalContent();
+      renderOverviewContent();
+      updateTimerUI();
+    });
+
+    els.btnResetCustomVideo.addEventListener('click', () => {
+      const ex = state.modalExercise;
+      if (!ex || !ex.id) return;
+      const map = loadCustomVideos();
+      delete map[ex.id];
+      saveCustomVideoMap(map);
+
+      els.customVideoStatus.textContent = '↺ Відновлено стандартне відео фізіотерапевта.';
+      els.customVideoStatus.className = 'text-xs font-semibold text-blue-700';
+      els.customVideoStatus.classList.remove('hidden');
+
+      updateVideoModalContent();
+      renderOverviewContent();
+      updateTimerUI();
+    });
+
+    /* Стартова ініціалізація */
+    renderAllOverview();
+  </script>
+</body>
+</html>
