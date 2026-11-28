@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Outer timer ring -->
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#ffffff" stroke-width="18" stroke-opacity="0.25"/>
+  <path d="M 256 80 A 176 176 0 1 1 112 356" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
+  <!-- Minimalist pointe shoe / arch silhouette -->
+  <path d="M 214 148 C 218 205, 224 260, 206 318 C 198 345, 212 368, 240 368 L 284 368 C 296 368, 304 358, 302 344 C 296 300, 276 266, 274 216 C 273 190, 278 166, 282 148" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Crossed ballet ribbons -->
+  <path d="M 218 192 L 274 226 M 276 192 L 218 226" stroke="#93c5fd" stroke-width="12" stroke-linecap="round"/>
+</svg>
